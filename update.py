@@ -49,7 +49,8 @@ for v, tag in slides:
         '%s<span class="im"><img src="thumbs/%s.jpg" alt="" loading="lazy"><span class="pl">%s</span></span>'
         '<span class="tx"><b>%s</b><small>%s مشاهدة</small></span></a>'
         % (v["id"], ('<span class="lb-b">%s</span>' % tag) if tag else '', v["id"], play, html.escape(v["title"]), fmt(v["views"])))
-region = '<div class="lb-car">' + "".join(out) + "</div>"
+extra = open("tt.html", encoding="utf8").read() if os.path.exists("tt.html") else ""
+region = '<div class="lb-car">' + "".join(out) + extra + "</div>"
 page = open("index.html", encoding="utf8").read()
 page = re.sub(r"<!--LATEST-->.*?<!--/LATEST-->", lambda m: "<!--LATEST-->" + region + "<!--/LATEST-->", page, flags=re.S)
 open("index.html", "w", encoding="utf8").write(page)
