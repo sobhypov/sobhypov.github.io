@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0f17">
+<title>تثبيت SobhyIPTV على تليفزيون سامسونج</title>
+<link rel="stylesheet" href="../common.css">
+<style>
+main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+.logo{font-size:30px;font-weight:900}.logo b{color:var(--ac2)}
+h1{font-size:24px;margin:2px 0 6px}
+.lead{color:var(--mut);margin:0 0 18px}
+.step{display:flex;gap:14px;margin:14px 0}
+.step .n{flex:0 0 40px;height:40px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px}
+.step .b{flex:1}
+.step h2{font-size:18px;margin:6px 0 6px}
+.step ol,.step ul{margin:0;padding-inline-start:20px}
+.step li{margin-bottom:6px}
+.k{direction:ltr;unicode-bidi:isolate;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-family:Consolas,monospace;font-size:14px;white-space:nowrap}
+.note{background:#1f1708;border:1px solid #4a3410;border-radius:12px;padding:12px 14px;color:#fde4b3;margin:14px 0}
+.ok{background:#0d1f14;border-color:#174a2a;color:#bbf7d0}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Sobhy<b>IPTV</b></div>
+  <h1>تثبيت البرنامج على تليفزيون سامسونج</h1>
+  <p class="lead">بيشتغل على تليفزيونات سامسونج الذكية (Tizen). محتاج كمبيوتر ويندوز على نفس الواي فاي مرة واحدة بس، وحوالي 15 دقيقة.</p>
+
+  <div class="note"><b>مهم:</b> البرنامج مشغّل فقط، ومفيهوش قنوات ولا اشتراك. لازم يكون معاك اشتراك IPTV خاص بيك (Xtream أو رابط M3U) تحطه بنفسك.</div>
+
+  <div class="step"><div class="n">1</div><div class="b"><h2>شغّل وضع المطوّر في التليفزيون</h2><ol>
+    <li>على الكمبيوتر افتح <span class="k">cmd</span> واكتب <span class="k">ipconfig</span>، وخد الرقم اللي جنب IPv4 Address (زي <span class="k">192.168.1.5</span>).</li>
+    <li>على التليفزيون افتح <b>Apps</b>، واكتب بالريموت <span class="k">12345</span>. لو الريموت مفيهوش أرقام، اضغط زرار 123 هتظهر أرقام على الشاشة.</li>
+    <li>خلّي <b>Developer mode</b> على <b>On</b>، واكتب رقم الكمبيوتر في <b>Host PC IP</b>، واضغط OK.</li>
+    <li>اقفل التليفزيون وافتحه تاني: دوس على زرار الباور مطوّل لحد ما يقفل ويفتح.</li>
+  </ol></div></div>
+
+  <div class="step"><div class="n">2</div><div class="b"><h2>ثبّت TizenBrew من الكمبيوتر</h2><ol>
+    <li>نزّل برنامج <b>TizenBrew Installer</b> للويندوز من صفحته على GitHub: <span class="k">github.com/reisxd/TizenBrewInstaller/releases</span></li>
+    <li>شغّله والتليفزيون مفتوح، هيلاقي التليفزيون على الشبكة. اختار <b>Install TizenBrew</b>.</li>
+    <li>لو طلب تسجيل دخول بحساب سامسونج، سجّل بحسابك انت وكمّل الخطوات اللي على الشاشة.</li>
+    <li>لما يخلص هتلاقي <b>TizenBrew</b> في تطبيقات التليفزيون.</li>
+  </ol></div></div>
+
+  <div class="step"><div class="n">3</div><div class="b"><h2>ضيف SobhyIPTV</h2><ol>
+    <li>افتح TizenBrew على التليفزيون، واضغط الزرار <b style="color:#4ade80">الأخضر</b> أو اختار <b>Module Manager</b>.</li>
+    <li>اختار <b>Add GitHub Module</b>، واكتب: <span class="k" id="mod">sobhypov/sobhyiptv</span> واضغط Done.</li>
+    <li>هيظهر <b>SobhyIPTV</b> في القايمة، افتحه.</li>
+    <li>اختياري: من إعدادات TizenBrew (الترس) ثم <b>Autolaunch Settings</b> اختار SobhyIPTV علشان يفتح لوحده.</li>
+  </ol></div></div>
+
+  <div class="step"><div class="n">4</div><div class="b"><h2>فعّل البرنامج بالكود</h2>
+    <p style="margin:0">أول ما يفتح هيطلب كود التفعيل. اكتب الـ 12 رقم اللي وصلوك بأرقام الريموت واضغط OK. مدة الاشتراك بتبدأ من اللحظة دي، وتقدر تشوفها بعدين من <b>الإعدادات</b> ثم <b>الاشتراك في البرنامج</b>.</p>
+  </div></div>
+
+  <div class="step"><div class="n">5</div><div class="b"><h2>حط اشتراك الـ IPTV بتاعك</h2><ol>
+    <li>من القايمة اختار <b>الإعدادات</b> ثم <b>الحساب والاشتراك</b>.</li>
+    <li>الأسهل: صوّر كود الـ QR اللي على الشاشة بموبايلك وهو على نفس الواي فاي، واكتب السيرفر واسم المستخدم والباسورد واضغط «ابعت».</li>
+    <li>أو اكتبهم بالريموت واضغط <b>اتصال وحفظ</b>. بياناتك بتفضل على التليفزيون بس.</li>
+  </ol></div></div>
+
+  <div class="step"><div class="n">6</div><div class="b"><h2>لو احتجت مساعدة</h2>
+    <p style="margin:0">من <b>الإعدادات</b> اختار <b>التواصل مع الدعم الفني</b>، وامسح الكود بالموبايل واكتب مشكلتك.</p>
+    <p id="contact" class="mut"></p>
+  </div></div>
+
+  <div class="note ok">الصوت مش طالع على سماعة أو ساوند بار؟ من إعدادات التليفزيون: Sound ثم Expert Settings ثم Digital Output Audio Format، واختار <b>PCM</b>.</div>
+</main>
+<script src="../config.js"></script>
+<script>
+(function () {
+  var C = window.SOBHY_CLOUD || {};
+  if (C.module) document.getElementById('mod').textContent = C.module;
+  if (!C.url) return;
+  fetch(C.url.replace(/\/$/, '') + '/rest/v1/rpc/support_info', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.anonKey, Authorization: 'Bearer ' + C.anonKey }, body: '{}' })
+    .then(function (r) { return r.json(); }).then(function (s) {
+      var n = s && (s.whatsapp || s.phone); if (!n) return;
+      var wa = String(n).replace(/[^\d]/g, ''); if (/^01\d{9}$/.test(wa)) wa = '2' + wa;
+      var el = document.getElementById('contact');
+      el.appendChild(document.createTextNode('أو كلّم ' + (s.name || 'الدعم الفني') + ' على واتساب: '));
+      var a = document.createElement('a'); a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener'; a.className = 'ltr'; a.textContent = n; el.appendChild(a);
+    }).catch(function () {});
+})();
+</script>
+</body>
+</html>

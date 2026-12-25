@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="لوحة SobhyIPTV">
+<title>لوحة تحكم SobhyIPTV</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../common.css">
+<style>
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(11,15,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header h1 b{color:var(--ac2)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+nav#tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#0e1320;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 6px;cursor:pointer;position:relative;min-width:52px}
+nav#tabs button svg{width:22px;height:22px}
+nav#tabs button.on{color:var(--txt)}
+nav#tabs button.on svg{color:var(--ac2)}
+nav#tabs .n{position:absolute;top:0;inset-inline-end:8px;background:var(--ac);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;min-width:16px}
+@media(min-width:900px){
+  body{padding-bottom:0;padding-inline-start:210px}
+  nav#tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:210px;flex-direction:column;justify-content:flex-start;padding:80px 10px 10px;border-top:0;border-inline-end:1px solid var(--line)}
+  nav#tabs button{flex-direction:row;font-size:15px;gap:12px;padding:12px 14px;border-radius:10px;justify-content:flex-start}
+  nav#tabs button.on{background:var(--panel2)}
+  nav#tabs .n{position:static;margin-inline-start:auto}
+}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat .v{font-size:26px;font-weight:800;line-height:1.2}
+.stat .k{color:var(--mut);font-size:13px}
+.stat.hl{background:linear-gradient(135deg,#2a0d12,#121826);border-color:#4a1820}
+h2{font-size:17px;margin:22px 2px 10px}
+.bars{direction:ltr;display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bars i{display:block;width:100%;background:linear-gradient(to top,var(--ac),var(--ac2));border-radius:6px 6px 2px 2px;min-height:2px}
+.bars span{font-size:10px;color:var(--mut)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.item .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .name{font-weight:800;font-size:16px}
+.item .meta{color:var(--mut);font-size:13px;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.code{font-size:22px;font-weight:800;letter-spacing:2px;direction:ltr;unicode-bidi:isolate}
+.feats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+@media(min-width:600px){.feats{grid-template-columns:repeat(3,1fr)}}
+.feats label{display:flex;align-items:center;gap:8px;margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--txt);font-size:14px}
+.feats input{width:auto}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:700}
+.seg button.on{background:var(--ac);color:#fff}
+.newcode{text-align:center;padding:20px;border:1px dashed var(--ac2);border-radius:var(--r);background:#1a0e14;margin-top:12px}
+.newcode .code{font-size:34px;margin:6px 0 12px}
+#login{max-width:380px;margin:12vh auto 0;padding:0 16px}
+#login .logo{text-align:center;font-size:28px;font-weight:900;margin-bottom:6px}
+#login .logo b{color:var(--ac2)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet>.card{width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet>.card{border-radius:18px}}
+.sheet h3{margin:0 0 6px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.search{margin-bottom:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="logo">Sobhy<b>IPTV</b></div>
+  <p class="mut" style="text-align:center;margin-top:0">لوحة التحكم</p>
+  <div class="card">
+    <label>الإيميل</label><input id="lg-email" type="email" autocomplete="username" class="ltr">
+    <label>الباسورد</label><input id="lg-pass" type="password" autocomplete="current-password" class="ltr">
+    <button class="btn pri" id="lg-go" style="width:100%;margin-top:14px">دخول</button>
+    <button class="btn" id="lg-new" style="width:100%;margin-top:8px">أول مرة؟ اعمل حساب صاحب اللوحة</button>
+    <p id="lg-err" class="mut" style="color:#f87171"></p>
+  </div>
+  <p id="cfg-miss" class="mut hidden" style="text-align:center">اللوحة لسه مش متوصلة بالسيرفر. لازم ملف config.js يبقى فيه عنوان مشروع Supabase.</p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>Sobhy<b>IPTV</b> <span class="mut" style="font-size:13px;font-weight:400" id="hdr-sub">لوحة التحكم</span></h1>
+    <button class="btn sm" id="refresh" title="تحديث">تحديث</button>
+  </header>
+  <main id="view"></main>
+  <nav id="tabs"></nav>
+</div>
+
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

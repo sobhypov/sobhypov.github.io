@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0f17">
+<title>التواصل مع الدعم الفني · SobhyIPTV</title>
+<link rel="stylesheet" href="../common.css">
+<style>
+main{max-width:520px;margin:0 auto;padding:22px 16px 40px}
+.logo{font-size:26px;font-weight:900;text-align:center}.logo b{color:var(--ac2)}
+h1{font-size:22px;text-align:center;margin:4px 0 18px}
+.stars{display:flex;justify-content:center;gap:6px;direction:rtl;margin:6px 0 4px}
+.stars button{background:none;border:0;font-size:44px;color:#334155;cursor:pointer;padding:0 2px;line-height:1}
+.stars button.on{color:#fbbf24}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;color:var(--txt);font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.consent input{width:auto;margin-top:5px}
+.contact{margin-top:18px;text-align:center}
+.done{text-align:center;padding:30px 10px}
+.done .ic{font-size:54px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Sobhy<b>IPTV</b></div>
+  <h1>التواصل مع الدعم الفني</h1>
+  <div class="card" id="form">
+    <label style="text-align:center">قيّم البرنامج</label>
+    <div class="stars" id="stars"></div>
+    <label>رأيك أو المشكلة اللي قابلتك</label>
+    <textarea id="comment" maxlength="1000" placeholder="اكتب هنا..."></textarea>
+    <label class="consent"><input type="checkbox" id="consent"><span>موافق إن اسمي ورقمي يوصلوا للدعم الفني بتاع SobhyIPTV علشان يتواصلوا معايا بخصوص رسالتي. مش هيتستخدموا في حاجة تانية.</span></label>
+    <div id="cwrap" class="hidden">
+      <div class="grid2"><div><label>اسمك</label><input id="name" maxlength="80"></div><div><label>رقم موبايلك</label><input id="phone" class="ltr" inputmode="tel" maxlength="30"></div></div>
+    </div>
+    <button class="btn pri" id="send" style="width:100%;margin-top:16px">ابعت</button>
+    <p id="err" style="color:#f87171;text-align:center;margin-bottom:0"></p>
+  </div>
+  <div class="card done hidden" id="done"><div class="ic">✓</div><h2>شكراً، رسالتك وصلت</h2><p class="mut" id="done-sub">هنقرأها في أقرب وقت.</p></div>
+  <div class="contact mut" id="contact"></div>
+</main>
+<script src="../config.js"></script>
+<script>
+(function () {
+  var C = window.SOBHY_CLOUD || {}, $ = function (s) { return document.querySelector(s); };
+  var h = {}; location.hash.slice(1).split('&').forEach(function (p) { var a = p.split('='); h[a[0]] = decodeURIComponent(a[1] || ''); });
+  var rating = 0;
+  function rpc(fn, body) {
+    return fetch(C.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.anonKey, Authorization: 'Bearer ' + C.anonKey }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message); return j; }); });
+  }
+  function stars() {
+    var s = ''; for (var i = 1; i <= 5; i++) s += '<button data-n="' + i + '" class="' + (i <= rating ? 'on' : '') + '" aria-label="' + i + '">★</button>';
+    $('#stars').innerHTML = s;
+    Array.prototype.forEach.call(document.querySelectorAll('#stars button'), function (b) { b.onclick = function () { rating = +b.dataset.n; stars(); }; });
+  }
+  stars();
+  $('#consent').onchange = function () { $('#cwrap').classList.toggle('hidden', !this.checked); };
+  if (!C.url || !h.d || !h.t) { $('#form').innerHTML = '<p class="mut" style="text-align:center">افتح الصفحة دي من الكود اللي على شاشة التليفزيون (الإعدادات ثم التواصل مع الدعم الفني).</p>'; }
+  else rpc('support_info').then(function (s) {
+    var n = s.whatsapp || s.phone; if (!n) return;
+    var wa = String(n).replace(/[^\d]/g, ''); if (/^01\d{9}$/.test(wa)) wa = '2' + wa;
+    $('#contact').innerHTML = 'أو كلّم ' + (s.name ? s.name.replace(/[<>&]/g, '') : 'الدعم الفني') + ' على <a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" class="ltr">' + String(n).replace(/[<>&]/g, '') + '</a>';
+  }).catch(function () {});
+  $('#send').onclick = function () {
+    var b = this, c = $('#consent').checked, comment = $('#comment').value.trim();
+    if (!rating && !comment) { $('#err').textContent = 'اختار تقييم أو اكتب رسالتك.'; return; }
+    if (c && !$('#phone').value.trim()) { $('#err').textContent = 'اكتب رقمك علشان نقدر نرجعلك، أو شيل علامة الموافقة.'; return; }
+    b.disabled = true; $('#err').textContent = '';
+    rpc('support_feedback', { p_id: h.d, p_token: h.t, p_rating: rating || null, p_comment: comment || null,
+      p_name: c ? $('#name').value.trim() : null, p_phone: c ? $('#phone').value.trim() : null, p_consent: c })
+      .then(function (r) {
+        if (!r.ok) { b.disabled = false; $('#err').textContent = r.error === 'too_many' ? 'بعت رسايل كتير النهارده، جرّب بكرة.' : 'حصلت مشكلة، جرّب تاني.'; return; }
+        $('#form').classList.add('hidden'); $('#done').classList.remove('hidden');
+        if (c) $('#done-sub').textContent = 'هنرجعلك على الرقم اللي سبته.';
+      }).catch(function () { b.disabled = false; $('#err').textContent = 'مفيش اتصال، جرّب تاني.'; });
+  };
+})();
+</script>
+</body>
+</html>
