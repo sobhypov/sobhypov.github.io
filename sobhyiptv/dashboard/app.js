@@ -155,6 +155,8 @@
       '<div id="c-days-wrap" class="' + (draft.plan === 'custom' ? '' : 'hidden') + '"><label>عدد الأيام</label><input id="c-days" type="number" min="1" value="' + draft.days + '" inputmode="numeric"></div>' +
       '<div class="grid2"><div><label>عدد التليفزيونات على الكود</label><input id="c-max" type="number" min="1" value="1" inputmode="numeric"></div><div><label>ملاحظة (مبلغ التحويل مثلاً)</label><input id="c-note"></div></div>' +
       '<label>العميل يشوف إيه من البرنامج</label><div class="feats">' + featBoxes(draft.feats, 'cf') + '</div>' +
+      '<label>عدد الأكواد بنفس الإعدادات (١ إلى ٢٠)</label><input type="number" min="1" max="20" id="c-count" value="1">' +
+      '<button class="btn sm" id="c-trial">تجربة يوم واحد</button>' +
       '<button class="btn pri" id="c-go" style="width:100%;margin-top:14px">طلّع الكود</button>' +
       '<div id="c-out"></div></div>' +
       '<h2>كل الأكواد (' + S.lic.length + ')</h2>' +
@@ -164,6 +166,10 @@
       b.onclick = function () { draft.plan = b.dataset.p; $$('#c-plan button', v).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#c-days-wrap').classList.toggle('hidden', draft.plan !== 'custom'); };
     });
     $('#c-q').oninput = function () { S.q = this.value; var p = this.selectionStart; vCodes(v); var i = $('#c-q'); i.focus(); i.setSelectionRange(p, p); };
+    $('#c-trial').onclick = function () {
+      $('#c-plan [data-p="custom"]').click();
+      $('#c-days').value = '1';
+    };
     $('#c-go').onclick = createCode;
     bindLic(v);
   }
@@ -175,27 +181,42 @@
   function readFeats(prefix, root) {
     var f = {}; $$('input.' + prefix, root).forEach(function (i) { if (!i.checked) f[i.dataset.f] = false; }); return f;
   }
+  var issuing = false;
   function createCode() {
+    if (issuing) return;
+    var count = Number($('#c-count').value);
+    if (!Number.isInteger(count) || count < 1 || count > 20) return toast('اكتب عدد من 1 إلى 20');
+    if (count > 1 && !confirm('إصدار ' + count + ' أكواد بنفس الإعدادات؟')) return;
+    issuing = true;
     var b = $('#c-go'); b.disabled = true;
     var name = $('#c-name').value.trim(), phone = $('#c-phone').value.trim();
     var days = draft.plan === 'custom' ? Math.max(1, parseInt($('#c-days').value, 10) || 1) : null;
     if (draft.plan === 'custom') draft.days = days;
-    q(sb.rpc('admin_create_license', {
+    var params = {
       p_plan: draft.plan, p_days: days, p_customer: name || null, p_phone: phone || null,
       p_note: $('#c-note').value.trim() || null, p_features: readFeats('cf'), p_max_devices: parseInt($('#c-max').value, 10) || 1
-    })).then(function (l) {
-      S.lic.unshift(l);
-      $('#c-out').innerHTML = '<div class="newcode"><div class="mut">الكود الجديد' + (name ? ' لـ ' + esc(name) : '') + ' · ' + planText(l) + '</div><div class="code">' + fmtCode(l.code) + '</div>' +
-        '<div class="row" style="justify-content:center">' +
-        '<button class="btn sm" data-copy="' + l.code + '">انسخ الكود</button>' +
-        '<button class="btn sm" data-copymsg="' + l.id + '">انسخ رسالة للعميل</button>' +
-        (phone ? '<a class="btn sm wa" target="_blank" rel="noopener" href="' + waLink(l) + '">ابعته واتساب</a>' : '') +
-        '</div><p class="mut" style="font-size:13px;margin-bottom:0">المدة بتبدأ من أول ما العميل يدخل الكود على التليفزيون.</p></div>';
-      bindLic($('#c-out'));
-      $('#c-name').value = ''; $('#c-phone').value = ''; $('#c-note').value = '';
+    };
+    var completed = 0;
+    function issue() {
+      b.textContent = 'جاري الإصدار ' + (completed + 1) + ' / ' + count;
+      return q(sb.rpc('admin_create_license', params)).then(function (l) {
+        S.lic.unshift(l);
+        completed++;
+        if (completed < count) return issue();
+      });
+    }
+    function finish(message) {
+      issuing = false;
       b.disabled = false;
+      b.textContent = 'طلّع الكود';
+      toast(message);
       load();
-    }).catch(function (e) { b.disabled = false; err(e); });
+    }
+    issue().then(function () {
+      finish('تم إصدار ' + completed + ' · الأكواد في أول القائمة');
+    }, function () {
+      finish('توقف الإصدار بعد تأكيد ' + completed + ' من ' + count + ' · راجع القائمة قبل إعادة المحاولة');
+    });
   }
   function planText(l) { return l.plan === 'custom' ? l.days + ' يوم' : PLANS[l.plan] || l.plan; }
   function customerMsg(l) {
@@ -272,14 +293,23 @@
   }
 
   // ------------------------------------------------------------ tvs
+  var deviceFilter = 'all';
   function vTvs(v) {
     var list = S.dev.filter(function (d) {
+      if (deviceFilter === 'online' && !online(d)) return false;
+      if (deviceFilter === 'offline' && online(d)) return false;
+      if (deviceFilter === 'unlinked' && licOf(d)) return false;
+      if (deviceFilter === 'expiry') {
+        var license = licOf(d), days = daysLeft(license);
+        if (days === null || days < 0 || days > 7 || licState(license) !== 'active') return false;
+      }
       if (!S.q) return true;
       return (devName(d) + ' ' + shortId(d.id) + ' ' + (d.model || '')).toLowerCase().indexOf(S.q.toLowerCase()) >= 0;
     });
     var on = S.dev.filter(online).length;
     v.innerHTML = '<div class="row" style="justify-content:space-between"><h2 style="margin:4px 2px">التليفزيونات (' + S.dev.length + ') · <span style="color:#4ade80">' + on + ' أونلاين</span></h2>' +
       '<button class="btn sm pri" id="t-all">رسالة لكل التليفزيونات</button></div>' +
+      '<div class="row"><select id="device-filter" class="search"><option value="all">كل الأجهزة</option><option value="online">متصل</option><option value="offline">غير متصل</option><option value="unlinked">بدون كود</option><option value="expiry">ينتهي خلال أسبوع</option></select><b>' + list.length + ' نتيجة</b></div>' +
       '<input class="search" id="t-q" placeholder="دوّر بالاسم أو رقم التليفزيون" value="' + esc(S.q) + '">' +
       (list.length ? '<div class="list">' + list.map(function (d) {
         var l = licOf(d);
@@ -289,7 +319,9 @@
           '<span>نسخة ' + esc(d.app_version || '?') + '</span>' + (d.model ? '<span class="ltr">' + esc(d.model) + '</span>' : '') + '<span>أول تشغيل ' + fmtDate(d.first_seen) + '</span></div>' +
           '<div class="acts"><button class="btn sm pri" data-send>ابعت رسالة</button><button class="btn sm" data-ren>غيّر الاسم</button>' +
           (l ? '<button class="btn sm" data-unb>فك الكود</button>' : '') + '<button class="btn sm bad" data-rm>مسح</button></div></div>';
-      }).join('') + '</div>' : '<div class="card empty">لسه مفيش تليفزيونات شغّلت البرنامج</div>');
+      }).join('') + '</div>' : '<div class="card empty">مفيش أجهزة مطابقة</div>');
+    $('#device-filter').value = deviceFilter;
+    $('#device-filter').onchange = function () { deviceFilter = this.value; vTvs(v); };
     $('#t-q').oninput = function () { S.q = this.value; var p = this.selectionStart; vTvs(v); var i = $('#t-q'); i.focus(); i.setSelectionRange(p, p); };
     $('#t-all').onclick = function () { msgSheet(null); };
     $$('[data-dev]', v).forEach(function (it) {
@@ -479,7 +511,7 @@
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if (!document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') load(); }, 60000);
+    setInterval(function () { if (!issuing && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') load(); }, 60000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   start();
