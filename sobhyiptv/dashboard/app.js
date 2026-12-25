@@ -24,6 +24,7 @@
   }
   function fmtCode(c) { c = String(c || ''); return c.replace(/(\d{4})(?=\d)/g, '$1-'); }
   function fmtDate(d) { if (!d) return '—'; return new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function fmtStamp(d){return d?fmtDate(d)+' · '+new Date(d).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'}):'—';}
   function ago(d) {
     if (!d) return '—';
     var s = (Date.now() - new Date(d).getTime()) / 1000;
@@ -33,6 +34,32 @@
     return 'من ' + Math.round(s / 86400) + ' يوم';
   }
   function hours(min) { min = +min || 0; if (min < 60) return min + ' دقيقة'; return (Math.round(min / 6) / 10).toLocaleString('en-US') + ' ساعة'; }
+  function duration(min) {
+    min=Math.max(0,Math.floor(Number(min)||0));
+    var days=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;
+    return [days?days+' يوم':'',h?h+' ساعة':'',m||(!days&&!h)?m+' دقيقة':''].filter(Boolean).join(' · ');
+  }
+  var observed={};
+  function observedMinutes(d) {
+    if(!online(d)){delete observed[d.id];return null;}
+    var now=Date.now(),o=observed[d.id];
+    if(!o||now-o.last>ONLINE_MS*2)o=observed[d.id]={start:now,last:now};
+    o.last=now;return Math.floor((now-o.start)/60000);
+  }
+  function ratingSummary(rows) {
+    var ratings=rows.map(function(f){return Number(f.rating);}).filter(function(n){return n>=1&&n<=5;});
+    return ratings.length?(ratings.reduce(function(a,b){return a+b;},0)/ratings.length).toFixed(1)+' / 5 · '+ratings.length+' تقييم':'لسه مفيش تقييم';
+  }
+  function deviceRatings(d) {
+    if(demo||!sb)return Promise.resolve(S.fb.filter(function(f){return f.device_id===d.id;}));
+    function batch(offset,all){
+      return q(sb.from('feedback').select('rating,created_at').eq('device_id',d.id)
+        .not('rating','is',null).order('created_at',{ascending:false}).range(offset,offset+999)).then(function(rows){
+          all=all.concat(rows||[]);return rows&&rows.length===1000?batch(offset+1000,all):all;
+        });
+    }
+    return batch(0,[]);
+  }
   function online(d) { return d && d.last_seen && Date.now() - new Date(d.last_seen).getTime() < ONLINE_MS; }
   function licState(l) {
     if (!l) return 'none';
@@ -120,6 +147,7 @@
     $$('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
   }
   function render() {
+    S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
     ({ home: vHome, codes: vCodes, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
@@ -165,6 +193,7 @@
       ['today',S.dev.filter(function(d){return d.last_seen && Date.now()-new Date(d.last_seen).getTime()<86400000;}).length,'اشتغلوا آخر 24 ساعة'],
       ['minutesToday',hours(s.minutes_today),'مشاهدة النهارده'],
       ['minutesMonth',hours(s.minutes_30d),'مشاهدة آخر 30 يوم'],
+      ['usage',duration(S.dev.reduce(function(n,d){return n+(Number(d.watch_minutes)||0);},0)),'إجمالي مشاهدة الأجهزة'],
       ['ratings',s.rating_avg?'★ '+s.rating_avg:'—','متوسط التقييم ('+(s.rating_count||0)+')'],
       ['support',S.fb.filter(function(f){return !f.handled && f.comment;}).length,'رسايل دعم جديدة']
     ];
@@ -186,14 +215,20 @@
       });
   }
   function detailDevice(d) {
-    var l=licOf(d);
+    var l=licOf(d),seen=observedMinutes(d);
     sheet('<h3>'+esc(devName(d))+'</h3><p>'+esc(d.platform||'جهاز')+' · '+(online(d)?'أونلاين':'آخر ظهور '+ago(d.last_seen))+'</p>'+
       '<p>الإصدار '+esc(d.app_version||'—')+'</p><p>العميل '+esc(l&&l.customer_name||'غير مسجل')+'</p>'+
+      '<p>أول ظهور '+fmtDate(d.first_seen)+' · من أول ظهور '+(d.first_seen?duration((Date.now()-new Date(d.first_seen).getTime())/60000):'—')+'</p>'+
+      '<p>آخر ظهور '+fmtStamp(d.last_seen)+' · '+ago(d.last_seen)+'</p>'+
+      '<p>مدة الاتصال المرصودة من اللوحة '+(seen===null?'غير متصل':duration(seen))+'</p>'+
+      '<p>إجمالي المشاهدة '+duration(d.watch_minutes)+'</p><p>التقييم <span data-device-rating>جاري التحميل…</span></p>'+
       '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):'—')+'</p>'+
       '<p>التواصل <span class="ltr">'+esc(l&&l.customer_phone||'غير مسجل')+'</span></p>'+
       '<div class="acts">'+(l&&l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
       (l?'<button class="btn sm" data-license>تفاصيل الاشتراك</button>':'')+
       '<button class="btn sm" data-message>إرسال رسالة</button><button class="btn sm" data-close>إغلاق</button></div>',function(w,close){
+        deviceRatings(d).then(function(rows){$('[data-device-rating]',w).textContent=ratingSummary(rows);},
+          function(){$('[data-device-rating]',w).textContent='تعذّر تحميل التقييم';});
         var b=$('[data-license]',w); if(b)b.onclick=function(){close();detailLicense(l);};
         $('[data-message]',w).onclick=function(){close();msgSheet(d);};
       });
@@ -201,7 +236,8 @@
   function deviceList(title,devices) {
     sheet('<h3>'+esc(title)+'</h3><div class="list">'+(devices.length?devices.map(function(d,i){
       var l=licOf(d);return '<button class="item" data-device="'+i+'"><b>'+esc(devName(d))+'</b><div class="mut">'+
-        esc(l&&l.expires_at?'ينتهي '+fmtDate(l.expires_at):l?'مدى الحياة':'بدون اشتراك مرتبط')+'</div></button>';
+        esc(l&&l.expires_at?'ينتهي '+fmtDate(l.expires_at):l?'مدى الحياة':'بدون اشتراك مرتبط')+
+        ' · مشاهدة '+duration(d.watch_minutes)+'</div></button>';
     }).join(''):'<p>مفيش أجهزة متاحة.</p>')+'</div><button class="btn" data-close>إغلاق</button>',function(w,close){
       $$('[data-device]',w).forEach(function(b){b.onclick=function(){close();detailDevice(devices[+b.dataset.device]);};});
     });
@@ -218,6 +254,7 @@
   function bindHomeStats(v) {
     $$('[data-stat]',v).forEach(function(b){b.onclick=function(){
       var k=b.dataset.stat, title=$('.k',b).textContent, rows=[], note='';
+      if(k==='usage'){deviceList('مدة المشاهدة لكل جهاز'+(S.dev.length>=2000?' · أحدث 2000 جهاز محمّل':'') ,S.dev);return;}
       if(k==='active') rows=S.lic.filter(function(l){return licState(l)==='active';}).map(function(l){
         return {name:l.customer_name||'عميل',sub:l.expires_at?'ينتهي '+fmtDate(l.expires_at):'مدى الحياة',lic:l};});
       if(k==='online'||k==='devices'||k==='today') rows=S.dev.filter(function(d){
@@ -433,7 +470,7 @@
           (l ? licBadge(l) : '<span class="badge">من غير كود</span>') + '<span class="mut ltr" style="margin-inline-start:auto">#' + shortId(d.id) + '</span></div>' +
           '<div class="meta"><span>' + (online(d) ? 'أونلاين دلوقتي' : 'آخر ظهور ' + ago(d.last_seen)) + '</span><span>اتفرج ' + hours(d.watch_minutes) + '</span>' +
           '<span>نسخة ' + esc(d.app_version || '?') + '</span>' + (d.model ? '<span class="ltr">' + esc(d.model) + '</span>' : '') + '<span>أول تشغيل ' + fmtDate(d.first_seen) + '</span></div>' +
-          '<div class="acts"><button class="btn sm pri" data-send>ابعت رسالة</button><button class="btn sm" data-ren>غيّر الاسم</button>' +
+          '<div class="acts"><button class="btn sm" data-details>إحصائيات الجهاز</button><button class="btn sm pri" data-send>ابعت رسالة</button><button class="btn sm" data-ren>غيّر الاسم</button>' +
           (l ? '<button class="btn sm" data-unb>فك الكود</button>' : '') + '<button class="btn sm bad" data-rm>مسح</button></div></div>';
       }).join('') + '</div>' : '<div class="card empty">مفيش أجهزة مطابقة</div>');
     $('#device-filter').value = deviceFilter;
@@ -442,6 +479,7 @@
     $('#t-all').onclick = function () { msgSheet(null); };
     $$('[data-dev]', v).forEach(function (it) {
       var d = S.dev.find(function (x) { return x.id === it.dataset.dev; });
+      $('[data-details]',it).onclick=function(){detailDevice(d);};
       $('[data-send]', it).onclick = function () { msgSheet(d); };
       $('[data-ren]', it).onclick = function () {
         var n = prompt('اسم التليفزيون', d.label || devName(d)); if (n === null) return;
@@ -623,10 +661,11 @@
       var now=new Date().toISOString(),later=new Date(Date.now()+7*86400000).toISOString();
       S.lic=[{id:1,customer_name:'أحمد تجريبي',customer_phone:'01000000000',status:'active',expires_at:later,max_devices:1,plan:'custom',days:7,code:'DEMO-1'},
         {id:2,customer_name:'منى تجريبية',customer_phone:'01100000000',status:'active',max_devices:1,plan:'lifetime',code:'DEMO-2'}];
-      S.dev=[{id:'tv1',license_id:1,label:'تلفزيون أحمد',platform:'TV',app_version:'2.9.10',last_seen:now},
-        {id:'phone1',license_id:2,label:'هاتف منى',platform:'Android',app_version:'2.9.10',last_seen:now}];
-      S.fb=[{id:Date.now(),device_id:'tv1',comment:'رسالة دعم تجريبية',created_at:now,handled:false}];
-      S.stats={daily:[],versions:{'2.9.10':2},minutes_today:0,minutes_30d:0,rating_count:0};
+      S.dev=[{id:'tv1',license_id:1,label:'تلفزيون أحمد',platform:'TV',app_version:'2.9.11',first_seen:new Date(Date.now()-30*86400000).toISOString(),watch_minutes:485,last_seen:now},
+        {id:'phone1',license_id:2,label:'هاتف منى',platform:'Android',app_version:'2.9.10',first_seen:new Date(Date.now()-7*86400000).toISOString(),watch_minutes:120,last_seen:now}];
+      S.fb=[{id:Date.now(),device_id:'tv1',comment:'رسالة دعم تجريبية',created_at:now,handled:false},
+        {id:Date.now()-1,device_id:'tv1',rating:5,created_at:now,handled:true}];
+      S.stats={daily:[],versions:{'2.9.11':2},minutes_today:0,minutes_30d:0,rating_count:1,rating_avg:5};
       $('#app').classList.remove('hidden');
       var bar=document.createElement('div');bar.className='card';bar.style.margin='8px';
       bar.innerHTML='<b>عرض محلي ببيانات تجريبية</b> <button class="btn sm">جرّب تنبيه رسالة</button>';
