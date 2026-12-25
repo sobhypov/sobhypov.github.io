@@ -1,4 +1,4 @@
-/* SobhyIPTV dashboard. Works on a computer and as a phone app (Add to Home Screen). */
+/* Grinta IPTV dashboard. Works on a computer and as a phone app (Add to Home Screen). */
 (function () {
   'use strict';
   var CFG = window.SOBHY_CLOUD || {};
@@ -221,7 +221,7 @@
   function planText(l) { return l.plan === 'custom' ? l.days + ' يوم' : PLANS[l.plan] || l.plan; }
   function customerMsg(l) {
     return 'أهلاً' + (l.customer_name ? ' ' + l.customer_name : '') + '،\n' +
-      'ده كود تفعيل برنامج SobhyIPTV: ' + fmtCode(l.code) + '\n' +
+      'ده كود تفعيل برنامج Grinta IPTV: ' + fmtCode(l.code) + '\n' +
       'المدة: ' + planText(l) + '، وبتبدأ من أول ما تدخل الكود.\n' +
       'خطوات تثبيت البرنامج على تليفزيون سامسونج:\n' + installUrl() + '\n' +
       'لو احتجت أي حاجة كلّمني.';
