@@ -745,8 +745,9 @@
       '<label><input type="checkbox" id="s-brand-logo" '+((sp.playbackBrand||{}).logo===false?'':'checked')+'> إظهار الشعار</label>'+
       '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار كلمة Grinta IPTV</label>'+
       '<label><input type="checkbox" id="s-brand-ticker" '+((sp.playbackBrand||{}).ticker===false?'':'checked')+'> إظهار شريط الأخبار والإعلانات أسفل البث</label></div>'+
+      '<label>مكان الشعار والنص المرافق</label><select id="s-brand-position">'+[['top-right','أعلى اليمين'],['top-left','أعلى الشمال'],['bottom-right','أسفل اليمين'],['bottom-left','أسفل الشمال']].map(function(x){return '<option value="'+x[0]+'" '+((sp.playbackBrand||{}).position===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+
       '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
-      '<div class="settings-preview"><span class="preview-logo">G</span><div><b>Grinta IPTV</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
+      '<div class="settings-preview" data-position="'+(['top-right','top-left','bottom-right','bottom-left'].indexOf((sp.playbackBrand||{}).position)>=0?(sp.playbackBrand||{}).position:'top-right')+'"><div class="preview-brand"><span class="preview-logo">G</span><div><b>Grinta IPTV</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
@@ -762,12 +763,13 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,ticker:$('#s-brand-ticker').checked,text:$('#s-brand-text').value.trim().slice(0,120)},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},plans:readPlans()});}
     function preview(){
       var s=readSupport();GrintaPlans.contact($('#contact-preview'),s);GrintaPlans.payment($('#payment-preview'),s);GrintaPlans.render($('#plan-preview'),s.plans);
     }
     $$('input,textarea',v).forEach(function(el){el.addEventListener('input',preview);});preview();
     $('#s-brand-text').oninput=function(){ $('#brand-preview-text').textContent=this.value.trim()||'عبارة المناسبة تظهر هنا'; preview(); };
+    $('#s-brand-position').onchange=function(){ $('.settings-preview').dataset.position=this.value; preview(); };
     $('#settings-refresh').onclick=function(){load();};
     $('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport();
