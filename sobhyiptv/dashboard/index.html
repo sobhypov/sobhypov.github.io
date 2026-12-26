@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GRINTA Pro Player لوحة التحكم">
 <title>GRINTA Pro Player لوحة التحكم</title>
-<link rel="manifest" href="manifest.json?v=grinta2">
-<link rel="icon" href="icon.svg?v=grinta2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=grinta2">
+<link rel="manifest" href="manifest.json?v=grinta3">
+<link rel="icon" href="icon.svg?v=grinta3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=grinta3">
 <link rel="stylesheet" href="../common.css">
 <link rel="stylesheet" href="../plans.css?v=1">
 <style>
@@ -19,16 +19,17 @@ header{position:sticky;top:0;z-index:5;background:rgba(11,15,23,.92);backdrop-fi
 header h1{font-size:18px;margin:0;flex:1}
 header h1 b{color:var(--ac2)}
 main{max-width:1100px;margin:0 auto;padding:16px}
-nav#tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#0e1320;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-nav#tabs button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 6px;cursor:pointer;position:relative;min-width:52px}
+nav#tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#0e1320;border-top:1px solid var(--line);display:flex;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs::-webkit-scrollbar{display:none}
+nav#tabs button{flex:0 0 auto;background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 7px;cursor:pointer;position:relative;min-width:54px;white-space:nowrap}
 nav#tabs button svg{width:22px;height:22px}
 nav#tabs button.on{color:var(--txt)}
 nav#tabs button.on svg{color:var(--ac2)}
 nav#tabs .n{position:absolute;top:0;inset-inline-end:8px;background:var(--ac);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;min-width:16px}
 @media(min-width:900px){
   body{padding-bottom:0;padding-inline-start:210px}
-  nav#tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:210px;flex-direction:column;justify-content:flex-start;padding:80px 10px 10px;border-top:0;border-inline-end:1px solid var(--line)}
-  nav#tabs button{flex-direction:row;font-size:15px;gap:12px;padding:12px 14px;border-radius:10px;justify-content:flex-start}
+  nav#tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:210px;flex-direction:column;justify-content:flex-start;overflow:visible;padding:80px 10px 10px;border-top:0;border-inline-end:1px solid var(--line)}
+  nav#tabs button{flex:0 0 auto;flex-direction:row;font-size:15px;gap:12px;padding:12px 14px;border-radius:10px;justify-content:flex-start}
   nav#tabs button.on{background:var(--panel2)}
   nav#tabs .n{position:static;margin-inline-start:auto}
 }
@@ -82,7 +83,7 @@ h2{font-size:17px;margin:22px 2px 10px}
 <style>.dashboard-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.dashboard-brand img{display:block}.dashboard-brand bdi{font-size:16px}.logo img{display:block;margin:0 auto 5px}.settings-preview .preview-brand{flex-direction:column;align-items:center;text-align:center;gap:4px}.settings-preview .preview-logo{display:block;object-fit:contain;background:none;border-radius:50%}.settings-preview .preview-brand b{max-width:42vw;white-space:nowrap;font-size:13px}</style></head>
 <body>
 <div id="login" class="hidden">
-  <div class="logo"><img src="icon-192.png?v=grinta2" alt="" width="38" height="38" style="vertical-align:middle;margin-inline-end:8px"><bdi dir="ltr">GRINTA Pro Player</bdi></div>
+  <div class="logo"><img src="icon-192.png?v=grinta3" alt="" width="38" height="38" style="vertical-align:middle;margin-inline-end:8px"><bdi dir="ltr">GRINTA Pro Player</bdi></div>
   <p class="mut" style="text-align:center;margin-top:0">لوحة التحكم</p>
   <div class="card">
     <label>الإيميل</label><input id="lg-email" type="email" autocomplete="username" class="ltr">
@@ -96,7 +97,7 @@ h2{font-size:17px;margin:22px 2px 10px}
 
 <div id="app" class="hidden">
   <header>
-    <h1 class="dashboard-brand"><img src="icon-192.png?v=grinta2" alt="" width="38" height="38"><bdi dir="ltr">GRINTA Pro Player</bdi> <span class="mut" style="font-size:13px;font-weight:400" id="hdr-sub">لوحة التحكم</span></h1>
+    <h1 class="dashboard-brand"><img src="icon-192.png?v=grinta3" alt="" width="38" height="38"><bdi dir="ltr">GRINTA Pro Player</bdi> <span class="mut" style="font-size:13px;font-weight:400" id="hdr-sub">لوحة التحكم</span></h1>
     <button class="btn sm" id="refresh" title="تحديث">تحديث</button>
   </header>
   <main id="view"></main>
@@ -106,6 +107,6 @@ h2{font-size:17px;margin:22px 2px 10px}
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
 <script src="../plans.js?v=3"></script>
-<script src="app.js?v=3.0.8"></script>
+<script src="app.js?v=3.0.9"></script>
 </body>
 </html>

@@ -81,6 +81,24 @@
   function licOf(d) { return S.lic.find(function (l) { return l.id === d.license_id; }); }
   function devName(d) { var l = licOf(d); return d.label || (l && l.customer_name) || ('تليفزيون ' + shortId(d.id)); }
   function shortId(id) { return String(id || '').replace(/-/g, '').slice(0, 6).toUpperCase(); }
+  function platformName(p) { return ({tizen:'Samsung / Tizen',android:'Android',ios:'iPhone / iPad',web:'Web / PWA'})[String(p||'').toLowerCase()]||'غير محدد'; }
+  function installSourceName(s) { return ({play:'Google Play',galaxy:'Galaxy Store',manual:'تثبيت يدوي',brew:'TizenBrew',appstore:'Apple App Store',web:'Web / PWA',unknown:'غير محدد'})[String(s||'').toLowerCase()]||'غير محدد'; }
+  function trialState(d) { if(!d||d.license_id||!d.trial_until)return 'none';return new Date(d.trial_until).getTime()>Date.now()?'active':'expired'; }
+  function trialDaysLeft(d) { return d&&d.trial_until?Math.ceil((new Date(d.trial_until).getTime()-Date.now())/86400000):null; }
+  function deviceStatus(d) {
+    var l=licOf(d),dl=daysLeft(l),ts=trialState(d),td=trialDaysLeft(d);
+    if(l)return 'اشتراك مدفوع · '+(dl===null?'مدى الحياة':dl<0?'انتهى':dl===0?'ينتهي اليوم':'فاضل '+dl+' يوم');
+    if(ts==='active')return 'تجربة مجانية · فاضل '+Math.max(0,td)+' يوم';
+    if(ts==='expired')return 'تجربة مجانية · انتهت';
+    return 'بدون اشتراك';
+  }
+  function deviceBadge(d) {
+    var l=licOf(d),ts=trialState(d),td=trialDaysLeft(d);
+    if(l)return licBadge(l);
+    if(ts==='active')return '<span class="badge warn">تجربة مجانية · فاضل '+Math.max(0,td)+' يوم</span>';
+    if(ts==='expired')return '<span class="badge bad">انتهت التجربة</span>';
+    return '<span class="badge">بدون اشتراك</span>';
+  }
   function waPhone(p) {
     p = String(p || '').replace(/[^\d+]/g, '');
     if (p.charAt(0) === '+') return p.slice(1);
@@ -102,7 +120,8 @@
     return Promise.all([
       q(sb.rpc('admin_stats')),
       q(sb.from('licenses').select('*').order('created_at', { ascending: false }).limit(2000)),
-      q(sb.from('devices').select('id,license_id,label,platform,model,app_version,first_seen,last_seen,watch_minutes,last_msg_id').order('last_seen', { ascending: false }).limit(2000)),
+      q(sb.from('devices').select('id,license_id,label,platform,model,app_version,first_seen,last_seen,watch_minutes,last_msg_id,install_source,trial_until').order('last_seen', { ascending: false }).limit(2000))
+        .catch(function(){return q(sb.from('devices').select('id,license_id,label,platform,model,app_version,first_seen,last_seen,watch_minutes,last_msg_id').order('last_seen', { ascending: false }).limit(2000)).then(function(rows){return (rows||[]).map(function(d){d.install_source=d.install_source||null;d.trial_until=d.trial_until||null;return d;});});}),
       q(sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(300)),
       q(sb.from('messages').select('*').order('id', { ascending: false }).limit(100)),
       q(sb.from('ads').select('*').order('id', { ascending: false }).limit(200)),
@@ -135,12 +154,13 @@
   var ICONS = {
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
     codes: '<path d="M15 7a4 4 0 11-3.9 4.9L3 20v-3l1-1v-2h2l1.1-1.1A4 4 0 0115 7z"/><circle cx="16" cy="9" r="1"/>',
-    tvs: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    tvs: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    trials: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     msgs: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     support: '<path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0112 6a5.4 5.4 0 019.3 6c-2.3 4.6-9.3 9-9.3 9z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
   };
-  var TABS = [['home', 'الرئيسية'], ['codes', 'الأكواد'], ['tvs', 'التليفزيونات'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
+  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
   function renderTabs() {
     var open = S.fb.filter(function (f) { return !f.handled; }).length;
     $('#tabs').innerHTML = TABS.map(function (t) {
@@ -154,7 +174,7 @@
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ home: vHome, codes: vCodes, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
+    ({ home: vHome, codes: vCodes, trials: vTrials, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
   }
 
   // ------------------------------------------------------------ home
@@ -185,6 +205,10 @@
     $$('[data-version]',v).forEach(function(b){b.onclick=function(){
       deviceList('الإصدار '+b.dataset.version,S.dev.filter(function(d){return d.app_version===b.dataset.version;}));
     };});
+    $$('[data-install-platform]',v).forEach(function(b){b.onclick=function(){
+      var p=b.dataset.installPlatform,src=b.dataset.installSource;
+      deviceList('التثبيتات · '+(p?platformName(p):'كل المنصات')+(src?' · '+installSourceName(src):''),S.dev.filter(function(d){return (!p||d.platform===p)&&(!src||d.install_source===src);}));
+    };});
     $$('[data-day]',v).forEach(function(b){b.onclick=function(){
       var d=daily.find(function(x){return x.day===b.dataset.day;});
       sheet('<h3>'+esc(b.dataset.day)+'</h3><p>إجمالي المشاهدة '+hours(d&&d.minutes)+'</p><button class="btn" data-close>إغلاق</button>');
@@ -196,15 +220,17 @@
     if(!data)return '<section class="card"><h2>تسجيلات التطبيق</h2>المعروض في قائمة الأجهزة '+S.dev.length+' جهاز · إحصاء المصادر غير متاح حاليًا</section>';
     var rows=data.map(function(d){
       total+=Number(d.total);recent+=Number(d.recent);trials+=Number(d.trials);
-      return '<div class="row" style="justify-content:space-between"><span>'+esc(d.platform||'غير محدد')+' · '+esc(names[d.source]||names.unknown)+'</span><b>'+Number(d.total)+' جهاز</b></div>';
+      return '<button class="item install-row" data-install-platform="'+esc(d.platform||'')+'" data-install-source="'+esc(d.source||'')+'"><span>'+esc(platformName(d.platform))+' · '+esc(installSourceName(d.source))+'</span><b>'+Number(d.total)+' جهاز</b></button>';
     }).join('');
-    return '<section class="card" style="margin-top:14px"><h2>تسجيلات التطبيق حسب المنصة والمصدر</h2><p>إجمالي الأجهزة '+total+' · آخر ٣٠ يوم '+recent+' · تجارب سارية '+trials+'</p>'+rows+'<p class="mut">يُسجَّل المصدر عند أول مزامنة تدعم الميزة. التحميلات التي لم تفتح التطبيق لا تظهر هنا.</p></section>';
+    return '<section class="card" style="margin-top:14px"><h2>أول تشغيل مسجل للتطبيق حسب المنصة والمصدر</h2><p>إجمالي الأجهزة '+total+' · أول ظهور خلال ٣٠ يوم '+recent+' · تجارب مجانية نشطة '+trials+'</p>'+rows+'<p class="mut">كل جهاز يظهر بعد أول فتح ومزامنة ناجحة؛ التنزيل الذي لم يفتح التطبيق لا يصل للوحة.</p></section>';
   }
   function homeStatCards(s) {
     var cards=[
       ['online',S.dev.filter(online).length,'أونلاين دلوقتي'],
       ['devices',S.dev.length,'الأجهزة المسجلة'],
-      ['active',S.lic.filter(function(l){return licState(l)==='active';}).length,'اشتراك شغال'],
+      ['paid',S.lic.filter(function(l){return licState(l)==='active';}).length,'اشتراكات مدفوعة شغالة'],
+      ['trials',S.dev.filter(function(d){return trialState(d)==='active';}).length,'تجارب مجانية شغالة'],
+      ['trialEnded',S.dev.filter(function(d){return trialState(d)==='expired';}).length,'تجارب مجانية انتهت'],
       ['today',S.dev.filter(function(d){return d.last_seen && Date.now()-new Date(d.last_seen).getTime()<86400000;}).length,'اشتغلوا آخر 24 ساعة'],
       ['minutesToday',hours(s.minutes_today),'مشاهدة النهارده'],
       ['minutesMonth',hours(s.minutes_30d),'مشاهدة آخر 30 يوم'],
@@ -232,12 +258,14 @@
   function detailDevice(d) {
     var l=licOf(d),seen=observedMinutes(d);
     sheet('<h3>'+esc(devName(d))+'</h3><p>'+esc(d.platform||'جهاز')+' · '+(online(d)?'أونلاين':'آخر ظهور '+ago(d.last_seen))+'</p>'+
+      '<p>المنصة: '+esc(platformName(d.platform))+' · مصدر التثبيت: '+esc(installSourceName(d.install_source))+'</p>'+
       '<p>الإصدار '+esc(d.app_version||'—')+'</p><p>العميل '+esc(l&&l.customer_name||'غير مسجل')+'</p>'+
       '<p>أول ظهور '+fmtDate(d.first_seen)+' · من أول ظهور '+(d.first_seen?duration((Date.now()-new Date(d.first_seen).getTime())/60000):'—')+'</p>'+
       '<p>آخر ظهور '+fmtStamp(d.last_seen)+' · '+ago(d.last_seen)+'</p>'+
       '<p>مدة الاتصال المرصودة من اللوحة '+(seen===null?'غير متصل':duration(seen))+'</p>'+
       '<p>إجمالي المشاهدة '+duration(d.watch_minutes)+'</p><p>التقييم <span data-device-rating>جاري التحميل…</span></p>'+
-      '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):'—')+'</p>'+
+      '<p>الحالة: '+esc(deviceStatus(d))+'</p>'+
+      '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):(d.trial_until?fmtStamp(d.trial_until):'—'))+'</p>'+
       '<p>التواصل <span class="ltr">'+esc(l&&l.customer_phone||'غير مسجل')+'</span></p>'+
       '<div class="acts">'+(l&&l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
       (l?'<button class="btn sm" data-license>تفاصيل الاشتراك</button>':'')+
@@ -250,12 +278,25 @@
   }
   function deviceList(title,devices) {
     sheet('<h3>'+esc(title)+'</h3><div class="list">'+(devices.length?devices.map(function(d,i){
-      var l=licOf(d);return '<button class="item" data-device="'+i+'"><b>'+esc(devName(d))+'</b><div class="mut">'+
-        esc(l&&l.expires_at?'ينتهي '+fmtDate(l.expires_at):l?'مدى الحياة':'بدون اشتراك مرتبط')+
+      return '<button class="item" data-device="'+i+'"><b>'+esc(devName(d))+'</b><div class="mut">'+
+        esc(platformName(d.platform))+' · '+esc(deviceStatus(d))+' · '+esc(installSourceName(d.install_source))+
         ' · مشاهدة '+duration(d.watch_minutes)+'</div></button>';
     }).join(''):'<p>مفيش أجهزة متاحة.</p>')+'</div><button class="btn" data-close>إغلاق</button>',function(w,close){
       $$('[data-device]',w).forEach(function(b){b.onclick=function(){close();detailDevice(devices[+b.dataset.device]);};});
     });
+  }
+  function vTrials(v) {
+    var devices=S.dev.filter(function(d){return trialState(d)!=='none';});
+    var active=devices.filter(function(d){return trialState(d)==='active';});
+    var expired=devices.filter(function(d){return trialState(d)==='expired';});
+    var sorted=devices.slice().sort(function(a,b){
+      var aa=trialState(a)==='active'?0:1,bb=trialState(b)==='active'?0:1;
+      return aa-bb||(new Date(a.trial_until)-new Date(b.trial_until));
+    });
+    v.innerHTML='<div class="stats"><div class="stat"><div class="v">'+active.length+'</div><div class="k">تجارب سارية</div></div><div class="stat"><div class="v">'+expired.length+'</div><div class="k">تجارب منتهية</div></div><div class="stat"><div class="v">'+devices.filter(function(d){return d.platform==='android';}).length+'</div><div class="k">أجهزة Android · ومنها Mirror</div></div></div>'+
+      '<h2>الاشتراكات المجانية حسب المنصة</h2><div class="list">'+(sorted.length?sorted.map(function(d,i){var left=trialDaysLeft(d),activeTrial=trialState(d)==='active';return '<button class="item" data-trial-device="'+i+'"><div class="top"><b>'+esc(devName(d))+'</b>'+deviceBadge(d)+'<span class="mut" style="margin-inline-start:auto">'+esc(platformName(d.platform))+'</span></div><div class="meta"><span>'+esc(installSourceName(d.install_source))+'</span><span>'+ (activeTrial?'ينتهي '+fmtStamp(d.trial_until)+' · فاضل '+Math.max(0,left)+' يوم':'انتهت '+fmtStamp(d.trial_until))+'</span><span>آخر ظهور '+ago(d.last_seen)+'</span></div></button>';}).join(''):'<div class="card empty">لسه مفيش أجهزة بدأت تجربة مجانية</div>')+'</div>'+
+      '<p class="mut">العداد يبدأ عند أول فتح ناجح للتطبيق ومزامنته مع الخدمة. تنزيل لم يُفتح لا يمكن رصده من التطبيق وحده.</p>';
+    $$('[data-trial-device]',v).forEach(function(b){b.onclick=function(){detailDevice(sorted[+b.dataset.trialDevice]);};});
   }
   function detailFeedback(f) {
     var d=S.dev.find(function(x){return x.id===f.device_id;});
@@ -270,8 +311,9 @@
     $$('[data-stat]',v).forEach(function(b){b.onclick=function(){
       var k=b.dataset.stat, title=$('.k',b).textContent, rows=[], note='';
       if(k==='usage'){deviceList('مدة المشاهدة لكل جهاز'+(S.dev.length>=2000?' · أحدث 2000 جهاز محمّل':'') ,S.dev);return;}
-      if(k==='active') rows=S.lic.filter(function(l){return licState(l)==='active';}).map(function(l){
+      if(k==='paid') rows=S.lic.filter(function(l){return licState(l)==='active';}).map(function(l){
         return {name:l.customer_name||'عميل',sub:l.expires_at?'ينتهي '+fmtDate(l.expires_at):'مدى الحياة',lic:l};});
+      if(k==='trials'||k==='trialEnded') rows=S.dev.filter(function(d){return trialState(d)===(k==='trials'?'active':'expired');}).map(function(d){return {name:devName(d),sub:deviceStatus(d)+' · '+platformName(d.platform),dev:d};});
       if(k==='online'||k==='devices'||k==='today') rows=S.dev.filter(function(d){
         return k==='devices'||(k==='online'?online(d):d.last_seen&&Date.now()-new Date(d.last_seen).getTime()<86400000);
       }).map(function(d){var l=licOf(d);return {name:devName(d),sub:(l&&l.expires_at?'ينتهي '+fmtDate(l.expires_at):'')+' · '+ago(d.last_seen),lic:l,dev:d};});
@@ -284,7 +326,7 @@
           .map(function(d){return {name:d.day,sub:hours(d.minutes)};});
       }
       if((k==='online'||k==='devices'||k==='today')&&S.dev.length>=2000)note='القائمة تشمل أحدث 2000 جهاز محمّل في اللوحة.';
-      if(k==='active'&&S.lic.length>=2000)note='القائمة تشمل أحدث 2000 اشتراك محمّل في اللوحة.';
+      if(k==='paid'&&S.lic.length>=2000)note='القائمة تشمل أحدث 2000 اشتراك محمّل في اللوحة.';
       if((k==='support'||k==='ratings')&&S.fb.length>=300)note='القائمة تشمل أحدث 300 تقييم ورسالة محمّلة في اللوحة.';
       sheet('<h3>'+esc(title)+'</h3>'+(note?'<p class="mut">'+esc(note)+'</p>':'')+
         '<div class="list">'+(rows.length?rows.map(function(r,i){return '<button class="item" data-row="'+i+'"><b>'+esc(r.name)+'</b><div class="mut">'+esc(r.sub)+'</div></button>';}).join(''):'<p>مفيش تفاصيل متاحة.</p>')+'</div>'+
@@ -503,9 +545,10 @@
     });
   }
   // ------------------------------------------------------------ tvs
-  var deviceFilter = 'all';
+  var deviceFilter = 'all', devicePlatformFilter='all';
   function vTvs(v) {
     var list = S.dev.filter(function (d) {
+      if(devicePlatformFilter!=='all'&&String(d.platform||'').toLowerCase()!==devicePlatformFilter)return false;
       if (deviceFilter === 'online' && !online(d)) return false;
       if (deviceFilter === 'offline' && online(d)) return false;
       if (deviceFilter === 'unlinked' && licOf(d)) return false;
@@ -517,20 +560,22 @@
       return (devName(d) + ' ' + shortId(d.id) + ' ' + (d.model || '')).toLowerCase().indexOf(S.q.toLowerCase()) >= 0;
     });
     var on = S.dev.filter(online).length;
-    v.innerHTML = '<div class="row" style="justify-content:space-between"><h2 style="margin:4px 2px">التليفزيونات (' + S.dev.length + ') · <span style="color:#4ade80">' + on + ' أونلاين</span></h2>' +
-      '<button class="btn sm pri" id="t-all">رسالة لكل التليفزيونات</button></div>' +
-      '<div class="row"><select id="device-filter" class="search"><option value="all">كل الأجهزة</option><option value="online">متصل</option><option value="offline">غير متصل</option><option value="unlinked">بدون كود</option><option value="expiry">ينتهي خلال أسبوع</option></select><b>' + list.length + ' نتيجة</b></div>' +
+    v.innerHTML = '<div class="row" style="justify-content:space-between"><h2 style="margin:4px 2px">الأجهزة (' + S.dev.length + ') · <span style="color:#4ade80">' + on + ' أونلاين</span></h2>' +
+      '<button class="btn sm pri" id="t-all">رسالة لكل الأجهزة</button></div>' +
+      '<div class="row"><select id="device-platform-filter" class="search"><option value="all">كل المنصات</option><option value="tizen">Samsung / Tizen</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="web">Web / PWA</option></select><select id="device-filter" class="search"><option value="all">كل الحالات</option><option value="online">متصل</option><option value="offline">غير متصل</option><option value="unlinked">بدون اشتراك مدفوع</option><option value="expiry">اشتراك مدفوع ينتهي خلال أسبوع</option></select><b>' + list.length + ' نتيجة</b></div>' +
       '<input class="search" id="t-q" placeholder="دوّر بالاسم أو رقم التليفزيون" value="' + esc(S.q) + '">' +
       (list.length ? '<div class="list">' + list.map(function (d) {
         var l = licOf(d);
         return '<div class="item" data-dev="' + d.id + '"><div class="top"><span class="dot ' + (online(d) ? 'on' : '') + '"></span><span class="name">' + esc(devName(d)) + '</span>' +
-          (l ? licBadge(l) : '<span class="badge">من غير كود</span>') + '<span class="mut ltr" style="margin-inline-start:auto">#' + shortId(d.id) + '</span></div>' +
-          '<div class="meta"><span>' + (online(d) ? 'أونلاين دلوقتي' : 'آخر ظهور ' + ago(d.last_seen)) + '</span><span>اتفرج ' + hours(d.watch_minutes) + '</span>' +
+          deviceBadge(d) + '<span class="mut ltr" style="margin-inline-start:auto">#' + shortId(d.id) + '</span></div>' +
+          '<div class="meta"><span>' + esc(platformName(d.platform))+' · '+esc(installSourceName(d.install_source))+'</span><span>' + (online(d) ? 'أونلاين دلوقتي' : 'آخر ظهور ' + ago(d.last_seen)) + '</span><span>اتفرج ' + hours(d.watch_minutes) + '</span>' +
           '<span>نسخة ' + esc(d.app_version || '?') + '</span>' + (d.model ? '<span class="ltr">' + esc(d.model) + '</span>' : '') + '<span>أول تشغيل ' + fmtDate(d.first_seen) + '</span></div>' +
           '<div class="acts"><button class="btn sm" data-details>إحصائيات الجهاز</button><button class="btn sm pri" data-send>ابعت رسالة</button><button class="btn sm" data-ren>غيّر الاسم</button>' +
           (l ? '<button class="btn sm" data-unb>فك الكود</button>' : '') + '<button class="btn sm bad" data-rm>مسح</button></div></div>';
       }).join('') + '</div>' : '<div class="card empty">مفيش أجهزة مطابقة</div>');
     $('#device-filter').value = deviceFilter;
+    $('#device-platform-filter').value=devicePlatformFilter;
+    $('#device-platform-filter').onchange=function(){devicePlatformFilter=this.value;vTvs(v);};
     $('#device-filter').onchange = function () { deviceFilter = this.value; vTvs(v); };
     $('#t-q').oninput = function () { S.q = this.value; var p = this.selectionStart; vTvs(v); var i = $('#t-q'); i.focus(); i.setSelectionRange(p, p); };
     $('#t-all').onclick = function () { msgSheet(null); };
@@ -738,6 +783,7 @@
   // ------------------------------------------------------------ settings
   function vSettings(v) {
     var sp = S.set.support || {}, lt = S.set.lock_text || '', prm = sp.promotion || {}, trial = sp.freeTrial || {};
+    if(!trial.policyRevision)trial={policyRevision:1,scope:'platform',enabled:true,days:3,platforms:['tizen','android','ios','web']};
     var plans=GrintaPlans.types.map(function(t){
       var p=(sp.plans||[]).find(function(x){return x.type===t[0];})||{};
       return '<div class="item" data-plan="'+t[0]+'"><label><input type="checkbox" data-enabled '+(p.enabled?'checked':'')+'> إظهار باقة '+t[1]+'</label>'+
@@ -764,19 +810,19 @@
       '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
       '<label>جملة الشريط أثناء البث</label><input id="ticker-copy" maxlength="220" value="'+esc((sp.playbackBrand||{}).tickerText||'')+'" placeholder="يُستخدم نص المناسبة لو تركتها فارغة"><label>محتوى الشريط</label><select id="ticker-mode"><option value="mix">الجملة مع الأخبار والإعلانات</option><option value="solo" '+((sp.playbackBrand||{}).tickerMode==='solo'?'selected':'')+'>الجملة فقط</option></select>'+
       '<div class="settings-preview" data-position="'+(['top-right','top-left','bottom-right','bottom-left'].indexOf((sp.playbackBrand||{}).position)>=0?(sp.playbackBrand||{}).position:'top-right')+'"><div class="preview-brand"><img class="preview-logo" src="icon-192.png" alt=""><div><b>GRINTA Pro Player</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
-      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">✦</span><div><h3>إعلان المتابعة المنبثق</h3><p class="mut">تحكم في ظهوره على أجهزة العملاء ومواعيده ومدته.</p></div></div>'+ 
-      '<div class="settings-switches"><label><input type="checkbox" id="promo-enabled" '+(prm.enabled===false?'':'checked')+'> تفعيل الإعلان المنبثق</label><label><input type="checkbox" id="promo-in-player" '+(prm.inPlayer===false?'':'checked')+'> إظهاره أثناء تشغيل الفيديو</label>'+ 
-      '<label><input type="checkbox" id="promo-youtube" '+((prm.platforms||['youtube','tiktok','facebook']).includes('youtube')?'checked':'')+'> شعار YouTube</label><label><input type="checkbox" id="promo-tiktok" '+((prm.platforms||['youtube','tiktok','facebook']).includes('tiktok')?'checked':'')+'> شعار TikTok</label><label><input type="checkbox" id="promo-facebook" '+((prm.platforms||['youtube','tiktok','facebook']).includes('facebook')?'checked':'')+'> شعار Facebook</label></div>'+ 
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">✦</span><div><h3>إعلان المتابعة المنبثق</h3><p class="mut">تحكم في ظهوره على أجهزة العملاء ومواعيده ومدته.</p></div></div>'+
+      '<div class="settings-switches"><label><input type="checkbox" id="promo-enabled" '+(prm.enabled===false?'':'checked')+'> تفعيل الإعلان المنبثق</label><label><input type="checkbox" id="promo-in-player" '+(prm.inPlayer===false?'':'checked')+'> إظهاره أثناء تشغيل الفيديو</label>'+
+      '<label><input type="checkbox" id="promo-youtube" '+((prm.platforms||['youtube','tiktok','facebook']).includes('youtube')?'checked':'')+'> شعار YouTube</label><label><input type="checkbox" id="promo-tiktok" '+((prm.platforms||['youtube','tiktok','facebook']).includes('tiktok')?'checked':'')+'> شعار TikTok</label><label><input type="checkbox" id="promo-facebook" '+((prm.platforms||['youtube','tiktok','facebook']).includes('facebook')?'checked':'')+'> شعار Facebook</label></div>'+
       '<label>نص الإعلان</label><input id="promo-text" maxlength="160" value="'+esc(prm.text||'تابعنا واشترك ليصلك كل جديد')+'">'+
       '<label>اسم المستخدم أو الحساب</label><input id="promo-user" maxlength="60" value="'+esc(prm.username||'SobhyPOV')+'" placeholder="اسم الحساب بدون @">'+
-      '<div class="grid2"><div><label>التكرار بالدقائق (0 لتعطيله)</label><select id="promo-interval">'+[0,5,10,15,30,60].map(function(n){return '<option value="'+n+'" '+(Number(prm.intervalMinutes===undefined?15:prm.intervalMinutes)===n?'selected':'')+'>'+(n?n+' دقيقة':'حسب المواعيد فقط')+'</option>';}).join('')+'</select></div><div><label>مدة العرض</label><select id="promo-duration">'+[10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(prm.durationSeconds||15)===n?'selected':'')+'>'+n+' ثانية</option>';}).join('')+'</select></div></div>'+ 
+      '<div class="grid2"><div><label>التكرار بالدقائق (0 لتعطيله)</label><select id="promo-interval">'+[0,5,10,15,30,60].map(function(n){return '<option value="'+n+'" '+(Number(prm.intervalMinutes===undefined?15:prm.intervalMinutes)===n?'selected':'')+'>'+(n?n+' دقيقة':'حسب المواعيد فقط')+'</option>';}).join('')+'</select></div><div><label>مدة العرض</label><select id="promo-duration">'+[10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(prm.durationSeconds||15)===n?'selected':'')+'>'+n+' ثانية</option>';}).join('')+'</select></div></div>'+
       '<label>مواعيد يومية اختيارية (مثال 09:00, 15:30)</label><input id="promo-times" class="ltr" value="'+esc(prm.times||'')+'" placeholder="09:00, 15:30">'+
-      '<label>مكان الإعلان</label><select id="promo-position">'+[['bottom-left','أسفل الشمال'],['bottom-right','أسفل اليمين'],['top-left','أعلى الشمال'],['top-right','أعلى اليمين'],['top-center','أعلى المنتصف']].map(function(x){return '<option value="'+x[0]+'" '+((prm.position||'bottom-left')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+ 
+      '<label>مكان الإعلان</label><select id="promo-position">'+[['bottom-left','أسفل الشمال'],['bottom-right','أسفل اليمين'],['top-left','أعلى الشمال'],['top-right','أعلى اليمين'],['top-center','أعلى المنتصف']].map(function(x){return '<option value="'+x[0]+'" '+((prm.position||'bottom-left')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+
       '<p class="mut">المواعيد حسب ساعة الجهاز، وتقدر تجمع بين التكرار الدوري ومواعيد يومية. الإعدادات تُرسل للأجهزة مع مزامنتها القادمة.</p></section>'+
-      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◷</span><div><h3>التجربة المجانية حسب المنصة</h3><p class="mut">حدد مدة التجربة والمنصات المسموح لها.</p></div></div>'+ 
-      '<div class="settings-switches"><label><input type="checkbox" id="trial-enabled" '+(trial.enabled?'checked':'')+'> تفعيل سياسة التجربة المجانية</label><label><input type="checkbox" id="trial-tizen" '+((trial.platforms||[]).includes('tizen')?'checked':'')+'> تليفزيونات Samsung / Tizen</label><label><input type="checkbox" id="trial-android" '+((trial.platforms||[]).includes('android')?'checked':'')+'> Android</label><label><input type="checkbox" id="trial-ios" '+((trial.platforms||[]).includes('ios')?'checked':'')+'> iPhone / iPad</label></div>'+ 
-      '<label>مدة التجربة</label><select id="trial-days">'+[1,7,14,30].map(function(n){return '<option value="'+n+'" '+(Number(trial.days||7)===n?'selected':'')+'>'+n+(n===1?' يوم':' أيام')+'</option>';}).join('')+'</select>'+ 
-      '<label>مصدر التثبيت المؤهل</label><select id="trial-scope"><option value="platform">كل مصادر المنصات المختارة</option><option value="play" '+(trial.scope==='play'?'selected':'')+'>Google Play فقط على Android</option></select><p class="mut">تبدأ مرة لكل تسجيل جهاز جديد عند أول مزامنة خلال ٢٤ ساعة. يحدد أندرويد مصدر التثبيت. اختيار Samsung يشمل جميع نسخ Tizen.</p><button class="btn pri" id="trial-save">حفظ الإعدادات</button></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◷</span><div><h3>التجربة المجانية حسب المنصة</h3><p class="mut">تجربة ٣ أيام لكل منصة، بما فيها نسخة Android Mirror.</p></div></div>'+
+      '<div class="settings-switches"><label><input type="checkbox" id="trial-enabled" '+(trial.enabled?'checked':'')+'> تفعيل سياسة التجربة المجانية</label><label><input type="checkbox" id="trial-tizen" '+((trial.platforms||[]).includes('tizen')?'checked':'')+'> تليفزيونات Samsung / Tizen</label><label><input type="checkbox" id="trial-android" '+((trial.platforms||[]).includes('android')?'checked':'')+'> Android، بما فيه Mirror</label><label><input type="checkbox" id="trial-ios" '+((trial.platforms||[]).includes('ios')?'checked':'')+'> iPhone / iPad</label><label><input type="checkbox" id="trial-web" '+((trial.platforms||[]).includes('web')?'checked':'')+'> الويب / PWA</label></div>'+
+      '<label>مدة التجربة</label><select id="trial-days">'+[1,3,7,14,30].map(function(n){return '<option value="'+n+'" '+(Number(trial.days||3)===n?'selected':'')+'>'+n+(n===1?' يوم':' أيام')+'</option>';}).join('')+'</select>'+
+      '<label>مصدر التثبيت المؤهل</label><select id="trial-scope"><option value="platform">كل مصادر المنصات المختارة</option><option value="play" '+(trial.scope==='play'?'selected':'')+'>Google Play فقط على Android</option></select><p class="mut">تبدأ الأيام الثلاثة بعد أول فتح ومزامنة ناجحة، ونسخة Mirror تُسجل كـ Android. إعادة التنزيل بعد انتهاء التجربة لا تعيد العداد. التنزيل الذي لم يفتح التطبيق لا يمكن رصده من التطبيق وحده.</p><button class="btn pri" id="trial-save">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
@@ -792,7 +838,7 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{policyRevision:1,scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios','web'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
     function preview(){
       var s=readSupport(),brand=s.playbackBrand;
       $('.preview-brand').hidden=!brand.enabled;
