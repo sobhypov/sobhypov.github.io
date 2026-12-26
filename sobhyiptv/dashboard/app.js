@@ -10,7 +10,7 @@
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
     ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['news', 'الأخبار'], ['free', 'القنوات المجانية']
   ];
-  var PLANS = { month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
+  var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
   var ONLINE_MS = 3 * 60 * 1000;
 
   var sb = null, S = { tab: 'home', lic: [], dev: [], fb: [], msg: [], ads: [], set: {}, stats: null, q: '' };
@@ -156,16 +156,17 @@
     codes: '<path d="M15 7a4 4 0 11-3.9 4.9L3 20v-3l1-1v-2h2l1.1-1.1A4 4 0 0115 7z"/><circle cx="16" cy="9" r="1"/>',
     tvs: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     trials: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    offers: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h10"/>',
     msgs: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     support: '<path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0112 6a5.4 5.4 0 019.3 6c-2.3 4.6-9.3 9-9.3 9z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
   };
-  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
+  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['offers', 'العروض والسلايد شو'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
   function renderTabs() {
     var open = S.fb.filter(function (f) { return !f.handled; }).length;
     $('#tabs').innerHTML = TABS.map(function (t) {
       var n = t[0] === 'support' && open ? '<span class="n">' + open + '</span>' : '';
-      var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[1];
+      var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
       return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t[0]] + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
     $$('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
@@ -174,7 +175,7 @@
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ home: vHome, codes: vCodes, trials: vTrials, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
+    ({ home: vHome, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
   }
 
   // ------------------------------------------------------------ home
@@ -298,6 +299,45 @@
       '<p class="mut">العداد يبدأ عند أول فتح ناجح للتطبيق ومزامنته مع الخدمة. تنزيل لم يُفتح لا يمكن رصده من التطبيق وحده.</p>';
     $$('[data-trial-device]',v).forEach(function(b){b.onclick=function(){detailDevice(sorted[+b.dataset.trialDevice]);};});
   }
+  function vOffers(v) {
+    var sp=S.set.support||{},cfg=sp.freeAds||{},draft=(Array.isArray(cfg.slides)?cfg.slides:[]).map(function(x){return Object.assign({},x);});
+    function draw(){
+      v.innerHTML='<div class="settings-intro"><div><h2 style="margin:0">عروض الاشتراك والسلايد شو</h2><p class="mut" style="margin:5px 0 0">المحتوى يظهر على الصفحة الرئيسية للمشترك المجاني والمدفوع، والباقات تظهر أيضًا على شاشة التفعيل والتجديد.</p></div><button class="btn sm" id="offers-save">حفظ العروض</button></div>'+
+        '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">✦</span><div><h3>السلايد شو الإعلاني</h3><p class="mut">اكتب جملة أو ارفع صورة. الصورة تتعرض داخل مساحتها الطبيعية من غير تمديد.</p></div></div>'+
+        '<div class="settings-switches"><label><input type="checkbox" id="offers-enabled" '+(cfg.enabled===false?'':'checked')+'> عرض السلايد شو لكل المستخدمين</label></div>'+
+        '<label>مدة كل شريحة بالثواني</label><select id="offers-duration">'+[5,8,10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(cfg.duration||8)===n?'selected':'')+'>'+n+' ثواني</option>';}).join('')+'</select>'+
+        '<div class="list">'+(draft.length?draft.map(function(s,i){return '<div class="item offer-slide" data-offer-slide="'+i+'"><div class="top"><b>الشريحة '+(i+1)+'</b><button class="btn sm bad" data-offer-remove="'+i+'">إزالة</button></div><label>النص أو عنوان الإعلان</label><textarea data-offer-text="'+i+'" maxlength="140" placeholder="مثال: اشترك في باقة الشهر واستمتع بالمشاهدة">'+esc(s.text||'')+'</textarea><label>الصورة (JPG أو PNG أو WebP، حتى 3 ميجابايت)</label><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-offer-file="'+i+'">'+(s.image?'<img class="offer-preview" src="'+esc(s.image)+'" alt="معاينة الشريحة">':'<div class="offer-preview empty">اكتب نصًا أو ارفع صورة</div>')+'</div>';}).join(''):'<div class="card empty">مفيش شرائح مضافة. اكتب إعلانًا أو ارفع صورة من هنا.</div>')+'</div>'+
+        '<div class="row" style="margin-top:12px"><button class="btn" id="offers-add" '+(draft.length>=8?'disabled':'')+'>إضافة شريحة</button><span class="mut">لحد ٨ شرائح</span></div><p class="mut">الصور تُرفع إلى تخزين الإعلانات. صاحب اللوحة فقط يقدر يضيفها أو يديرها؛ المستخدمون يشاهدونها من رابطها.</p></section>';
+      $('#offers-add',v).onclick=function(){if(draft.length>=8)return;draft.push({text:'',image:'',path:''});draw();};
+      $('#offers-enabled',v).onchange=function(){cfg.enabled=this.checked;};
+      $('#offers-duration',v).onchange=function(){cfg.duration=Number(this.value);};
+      $$('[data-offer-text]',v).forEach(function(el){el.oninput=function(){draft[+el.dataset.offerText].text=el.value;};});
+      $$('[data-offer-remove]',v).forEach(function(b){b.onclick=function(){draft.splice(+b.dataset.offerRemove,1);draw();};});
+      $$('[data-offer-file]',v).forEach(function(input){input.onchange=async function(){
+        var f=input.files&&input.files[0],i=+input.dataset.offerFile;if(!f)return;
+        if(f.size>3*1024*1024)return toast('الصورة أكبر من ٣ ميجابايت');
+        if(!/^image\/(jpeg|png|webp|avif)$/.test(f.type))return toast('اختار صورة JPG أو PNG أو WebP');
+        if(demo)return toast('رفع الصور متاح بعد تسجيل الدخول للوحة');
+        input.disabled=true;
+        try{
+          var ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'})[f.type]||'img';
+          var path='slides/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.'+ext;
+          var out=await sb.storage.from('grinta-free-ads').upload(path,f,{cacheControl:'3600',upsert:false,contentType:f.type});
+          if(out.error)throw out.error;
+          var url=sb.storage.from('grinta-free-ads').getPublicUrl(path);
+          draft[i].image=url.data.publicUrl;draft[i].path=path;draw();toast('الصورة اترفعت. احفظ العروض لتظهر للمستخدمين.');
+        }catch(e){toast('تعذر رفع الصورة: '+(e&&e.message||''));input.disabled=false;}
+      };});
+      $('#offers-save',v).onclick=async function(){
+        var support=Object.assign({},sp,{freeAds:{enabled:$('#offers-enabled',v).checked,duration:Number($('#offers-duration',v).value),slides:draft.map(function(s){return {text:String(s.text||'').trim().slice(0,140),image:s.image||'',path:s.path||''};}).filter(function(s){return s.text||/^https:\/\//i.test(s.image);})}});
+        if(demo){S.set.support=support;sp=support;cfg=support.freeAds;draft=cfg.slides;toast('اتحفظ في العرض المحلي');draw();return;}
+        this.disabled=true;
+        try{await q(sb.from('settings').update({value:support}).eq('key','support'));toast('اتحفظت العروض والسلايد شو');load();}
+        catch(e){err(e);}finally{this.disabled=false;}
+      };
+    }
+    draw();
+  }
   function detailFeedback(f) {
     var d=S.dev.find(function(x){return x.id===f.device_id;});
     sheet('<h3>'+esc(f.contact_name||(d?devName(d):'عميل'))+'</h3><p>'+fmtDate(f.created_at)+'</p>'+
@@ -354,7 +394,8 @@
       '<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">كود تفعيل جديد</b></div>' +
       '<div class="grid2"><div><label>اسم العميل</label><input id="c-name"></div><div><label>موبايل العميل (واتساب)</label><input id="c-phone" class="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>' +
       '<label>المدة</label><div class="seg" id="c-plan">' +
-      ['month', 'year', 'custom', 'lifetime'].map(function (p) { return '<button data-p="' + p + '" class="' + (draft.plan === p ? 'on' : '') + '">' + PLANS[p] + '</button>'; }).join('') + '</div>' +
+      ['week', 'month', 'year', 'custom', 'lifetime'].map(function (p) { return '<button data-p="' + p + '" class="' + (draft.plan === p ? 'on' : '') + '">' + PLANS[p] + '</button>'; }).join('') + '</div>' +
+      '<p class="mut" id="c-plan-price" style="margin:7px 0">السعر المسجل للباقة</p>' +
       '<div id="c-days-wrap" class="' + (draft.plan === 'custom' ? '' : 'hidden') + '"><label>عدد الأيام</label><input id="c-days" type="number" min="1" value="' + draft.days + '" inputmode="numeric"></div>' +
       '<div class="grid2"><div><label>عدد التليفزيونات على الكود</label><input id="c-max" type="number" min="1" value="1" inputmode="numeric"></div><div><label>ملاحظة (مبلغ التحويل مثلاً)</label><input id="c-note"></div></div>' +
       '<details><summary>مراجعة طلب InstaPay</summary><label>مرجع الطلب من واتساب</label><input class="ltr" id="c-reference" placeholder="GR-XXXXXXXXXX" maxlength="13"><label><input type="checkbox" id="c-received"> راجعت وصول المبلغ في حسابي وطابقته مع الباقة والعميل</label></details>' +
@@ -367,8 +408,9 @@
       '<input class="search" id="c-q" placeholder="دوّر باسم العميل أو الموبايل أو الكود" value="' + esc(S.q) + '">' +
       (list.length ? '<div class="list">' + list.map(licItem).join('') + '</div>' : '<div class="card empty">لسه مفيش أكواد</div>');
     $$('#c-plan button', v).forEach(function (b) {
-      b.onclick = function () { draft.plan = b.dataset.p; $$('#c-plan button', v).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#c-days-wrap').classList.toggle('hidden', draft.plan !== 'custom'); };
+      b.onclick = function () { draft.plan = b.dataset.p; $$('#c-plan button', v).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#c-days-wrap').classList.toggle('hidden', draft.plan !== 'custom'); updateCodePlanPrice(); };
     });
+    updateCodePlanPrice();
     $('#c-q').oninput = function () { S.q = this.value; var p = this.selectionStart; vCodes(v); var i = $('#c-q'); i.focus(); i.setSelectionRange(p, p); };
     $$('[data-days]',v).forEach(function(b){b.onclick=function(){
       $('#c-plan [data-p="custom"]').click();
@@ -377,6 +419,11 @@
     };});
     $('#c-go').onclick = createCode;
     bindLic(v);
+  }
+  function updateCodePlanPrice(){
+    var out=$('#c-plan-price');if(!out)return;
+    var sp=(S.set&&S.set.support)||{},p=(sp.plans||[]).find(function(x){return x.type===draft.plan;});
+    out.textContent=p?'سعر '+(PLANS[draft.plan]||draft.plan)+': '+(p.price||'0')+' '+(p.currency||'ج.م')+(p.enabled?'':' · الباقة مخفية'):'المدة الخاصة لا ترتبط بسعر محفوظ';
   }
   function featBoxes(f, prefix) {
     return FEATURES.map(function (x) {
@@ -402,7 +449,7 @@
     issuing = true;
     var b = $('#c-go'); b.disabled = true;
     var name = $('#c-name').value.trim(), phone = $('#c-phone').value.trim();
-    var days = draft.plan === 'custom' ? Math.max(1, parseInt($('#c-days').value, 10) || 1) : null;
+    var days = draft.plan === 'custom' ? Math.max(1, parseInt($('#c-days').value, 10) || 1) : draft.plan === 'week' ? 7 : null;
     if (draft.plan === 'custom') draft.days = days;
     var params = {
       p_plan: draft.plan, p_days: days, p_customer: name || null, p_phone: phone || null,
