@@ -735,6 +735,8 @@
     v.innerHTML = '<div class="card"><b style="font-size:17px">بيانات الدعم اللي بتظهر على التليفزيون</b>' +
       '<p class="mut" style="font-size:13px;margin:4px 0 0">بتظهر في شاشة التفعيل، ولما الاشتراك يخلص، وفي صفحة التواصل مع الدعم الفني.</p>' +
       '<h3>الشعار أثناء المشاهدة</h3><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار شعار Grinta IPTV</label>'+
+      '<label><input type="checkbox" id="s-brand-logo" '+((sp.playbackBrand||{}).logo===false?'':'checked')+'> إظهار الشعار</label>'+
+      '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار كلمة Grinta IPTV</label>'+
       '<label><input type="checkbox" id="s-brand-ticker" '+((sp.playbackBrand||{}).ticker===false?'':'checked')+'> إظهار الأخبار والإعلانات أثناء المشاهدة</label>'+
       '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
       '<label>الاسم</label><input id="s-name" value="' + esc(sp.name || '') + '">' +
@@ -760,7 +762,7 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,ticker:$('#s-brand-ticker').checked,text:$('#s-brand-text').value.trim().slice(0,120)},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,ticker:$('#s-brand-ticker').checked,text:$('#s-brand-text').value.trim().slice(0,120)},plans:readPlans()});}
     function preview(){
       var s=readSupport();GrintaPlans.contact($('#contact-preview'),s);GrintaPlans.payment($('#payment-preview'),s);GrintaPlans.render($('#plan-preview'),s.plans);
     }
