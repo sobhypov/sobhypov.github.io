@@ -752,6 +752,7 @@
       '<label>جملة تحت الأرقام</label><input id="s-text" value="' + esc(sp.text || '') + '">' +
       '<label>عنوان InstaPay لاستقبال التحويلات (اختياري)</label><input id="s-instapay" class="ltr" placeholder="عنوان الدفع المخصص للنشر" value="'+esc(sp.instapay||'')+'">'+
       '<label for="s-tmdb-key">ربط TMDB للمكتبات</label><input id="s-tmdb-key" type="password" autocomplete="new-password" placeholder="مفتاح API v3" maxlength="32"><button class="btn sm" id="save-tmdb">حفظ مفتاح TMDB فقط</button><p class="mut">'+(sp.tmdbEnabled?'تم حفظ المفتاح على الخادم.':'أدخل المفتاح مرة واحدة.')+' الأجهزة تستقبل بيانات الأفلام والمسلسلات فقط.</p>'+
+      '<label for="s-omdb-key">تقييم IMDb عبر OMDb</label><input id="s-omdb-key" type="password" autocomplete="new-password" placeholder="OMDb API Key" maxlength="32"><button class="btn sm" id="save-omdb">حفظ مفتاح OMDb فقط</button><p class="mut">'+(sp.omdbEnabled?'المفتاح محفوظ على الخادم.':'أدخل مفتاح OMDb لإضافة تقييم IMDb إلى تفاصيل TMDB.')+'</p>'+
 
       '<label>الرسالة اللي تظهر لما الاشتراك يخلص</label><textarea id="s-lock">' + esc(lt) + '</textarea><button class="btn pri" id="s-save" style="width:100%;margin-top:14px">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">▣</span><div><h3>الهوية والشريط أثناء البث</h3><p class="mut">اختار العناصر اللي تظهر فوق الفيديو أو في الشريط السفلي.</p></div></div>'+
@@ -814,6 +815,18 @@
         input.value='';
         if(!result.value.tmdbEnabled)return toast('تعذّر تأكيد الربط');
         toast('تم حفظ مفتاح TMDB على الخادم');load();
+      }catch(e){toast('تعذّر حفظ المفتاح');}finally{this.disabled=false;}
+    };
+    $('#save-omdb').onclick=async function(){
+      var input=$('#s-omdb-key'),key=input.value.trim();
+      if(!/^[0-9a-z]{6,32}$/i.test(key))return toast('راجع مفتاح OMDb');
+      if(demo)return toast('الحفظ متاح في لوحة الإدارة فقط');
+      this.disabled=true;
+      try{
+        var result=await q(sb.from('settings').update({value:Object.assign({},sp,{omdbKey:key})}).eq('key','support').select('value').single());
+        input.value='';
+        if(!result.value.omdbEnabled)return toast('تعذّر تأكيد الربط');
+        toast('تم حفظ مفتاح OMDb على الخادم');load();
       }catch(e){toast('تعذّر حفظ المفتاح');}finally{this.disabled=false;}
     };
     $('#settings-refresh').onclick=function(){load();};
