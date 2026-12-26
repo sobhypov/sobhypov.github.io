@@ -732,29 +732,29 @@
         '<label>السعر بالجنيه المصري</label><input type="number" min="0" step="0.01" data-price value="'+esc(p.price==null?'':p.price)+'">'+
         '<label>تفاصيل الباقة</label><textarea data-details maxlength="300">'+esc(p.details||'')+'</textarea></div>';
     }).join('');
-    v.innerHTML = '<div class="card"><b style="font-size:17px">بيانات الدعم اللي بتظهر على التليفزيون</b>' +
-      '<p class="mut" style="font-size:13px;margin:4px 0 0">بتظهر في شاشة التفعيل، ولما الاشتراك يخلص، وفي صفحة التواصل مع الدعم الفني.</p>' +
-      '<h3>الشعار أثناء المشاهدة</h3><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار شعار Grinta IPTV</label>'+
-      '<label><input type="checkbox" id="s-brand-logo" '+((sp.playbackBrand||{}).logo===false?'':'checked')+'> إظهار الشعار</label>'+
-      '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار كلمة Grinta IPTV</label>'+
-      '<label><input type="checkbox" id="s-brand-ticker" '+((sp.playbackBrand||{}).ticker===false?'':'checked')+'> إظهار الأخبار والإعلانات أثناء المشاهدة</label>'+
-      '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
+    v.innerHTML = '<div class="settings-intro"><div><h2 style="margin:0">إعدادات التطبيق</h2><p class="mut" style="margin:5px 0 0">إدارة التواصل والباقات ومظهر التطبيق والبث من أقسام واضحة.</p></div><button class="btn sm" id="settings-refresh">تحديث البيانات</button></div>'+
+      '<div class="settings-grid"><section class="card settings-card"><div class="settings-head"><span class="settings-icon">☎</span><div><h3>الدعم والتواصل</h3><p class="mut">البيانات التي تظهر للمستخدم في التطبيق وصفحة الدعم.</p></div></div>' +
       '<label>الاسم</label><input id="s-name" value="' + esc(sp.name || '') + '">' +
       '<div class="grid2"><div><label>رقم التليفون</label><input id="s-phone" class="ltr" inputmode="tel" value="' + esc(sp.phone || '') + '"></div>' +
       '<div><label>رقم الواتساب</label><input id="s-wa" class="ltr" inputmode="tel" value="' + esc(sp.whatsapp || '') + '"></div></div>' +
       '<label>جملة تحت الأرقام</label><input id="s-text" value="' + esc(sp.text || '') + '">' +
       '<label>عنوان InstaPay لاستقبال التحويلات (اختياري)</label><input id="s-instapay" class="ltr" placeholder="عنوان الدفع المخصص للنشر" value="'+esc(sp.instapay||'')+'">'+
-      '<label>الرسالة اللي تظهر لما الاشتراك يخلص</label><textarea id="s-lock">' + esc(lt) + '</textarea>' +
-      '<button class="btn pri" id="s-save" style="width:100%;margin-top:12px">حفظ</button></div>' +
-      '<div class="card"><b>معاينة بيانات التواصل والدفع</b><div id="contact-preview"></div><div id="payment-preview"></div></div>'+
-      '<h2>باقات الاشتراك</h2><div class="card"><p class="mut">الكروت دي بتظهر في صفحة الدعم اللي بتفتح من QR. الباقة المخفية أو اللي من غير سعر مش هتظهر.</p>'+
+      '<label>الرسالة اللي تظهر لما الاشتراك يخلص</label><textarea id="s-lock">' + esc(lt) + '</textarea><button class="btn pri" id="s-save" style="width:100%;margin-top:14px">حفظ الإعدادات</button></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">▣</span><div><h3>الهوية والشريط أثناء البث</h3><p class="mut">اختار العناصر اللي تظهر فوق الفيديو أو في الشريط السفلي.</p></div></div>'+
+      '<div class="settings-switches"><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار هوية Grinta IPTV أثناء البث</label>'+
+      '<label><input type="checkbox" id="s-brand-logo" '+((sp.playbackBrand||{}).logo===false?'':'checked')+'> إظهار الشعار</label>'+
+      '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار كلمة Grinta IPTV</label>'+
+      '<label><input type="checkbox" id="s-brand-ticker" '+((sp.playbackBrand||{}).ticker===false?'':'checked')+'> إظهار شريط الأخبار والإعلانات أسفل البث</label></div>'+
+      '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
+      '<div class="settings-preview"><span class="preview-logo">G</span><div><b>Grinta IPTV</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
-      '<button class="btn pri" id="plans-save" style="width:100%">حفظ بيانات التواصل والباقات</button></div>'+
-      '<h2>لينكات</h2><div class="card list">' +
+      '<button class="btn pri" id="plans-save" style="width:100%">حفظ الباقات والإعدادات</button></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">↗</span><div><h3>روابط وحساب اللوحة</h3><p class="mut">روابط التثبيت وإدارة الدخول.</p></div></div><div class="list">' +
       '<div class="row" style="justify-content:space-between"><span>صفحة خطوات التثبيت للعملاء</span><span class="row"><button class="btn sm" data-copy="' + esc(installUrl()) + '">انسخ اللينك</button><a class="btn sm" target="_blank" href="' + esc(installUrl()) + '">افتحها</a></span></div>' +
-      '</div>' +
-      '<h2>الحساب</h2><div class="card"><div class="row" style="justify-content:space-between"><span class="mut ltr" id="s-me"></span><button class="btn bad" id="s-out">خروج</button></div>' +
-      '<p class="mut" style="font-size:13px">علشان تثبّت اللوحة على الموبايل زي التطبيق: افتحها من Safari أو Chrome، وبعدين Share أو القايمة، واختار Add to Home Screen.</p></div>';
+      '</div><div class="row settings-account"><span class="mut ltr" id="s-me"></span><button class="btn bad" id="s-out">خروج</button></div>' +
+      '<p class="mut" style="font-size:13px">علشان تثبّت اللوحة على الموبايل زي التطبيق: افتحها من Safari أو Chrome، وبعدين Share أو القايمة، واختار Add to Home Screen.</p></section></div>';
     if(!demo)sb.auth.getUser().then(function (r) { if (r.data && r.data.user) $('#s-me').textContent = r.data.user.email; });
     $$('[data-copy]', v).forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
     function readPlans(){
@@ -767,6 +767,8 @@
       var s=readSupport();GrintaPlans.contact($('#contact-preview'),s);GrintaPlans.payment($('#payment-preview'),s);GrintaPlans.render($('#plan-preview'),s.plans);
     }
     $$('input,textarea',v).forEach(function(el){el.addEventListener('input',preview);});preview();
+    $('#s-brand-text').oninput=function(){ $('#brand-preview-text').textContent=this.value.trim()||'عبارة المناسبة تظهر هنا'; preview(); };
+    $('#settings-refresh').onclick=function(){load();};
     $('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport();
       if(support.plans.some(function(p){return p.enabled&&(p.price===''||!Number.isFinite(Number(p.price))||Number(p.price)<0);}))
