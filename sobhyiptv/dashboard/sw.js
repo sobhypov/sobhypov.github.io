@@ -1,6 +1,6 @@
 // Keeps the dashboard's own files for a fast start; live data always comes from the server.
-var C = 'grinta-dash-v8';
-var FILES = ['./', 'index.html', 'app.js?v=3.0.2', 'manifest.json', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
+var C = 'grinta-dash-v9';
+var FILES = ['./', 'index.html', 'app.js?v=3.0.3', 'manifest.json', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf('grinta-dash-')===0 && x !== C; }).map(function (x) { return caches.delete(x); })); })); });
 self.addEventListener('fetch', function (e) {
