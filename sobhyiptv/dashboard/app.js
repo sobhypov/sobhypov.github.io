@@ -751,7 +751,8 @@
       '<div><label>رقم الواتساب</label><input id="s-wa" class="ltr" inputmode="tel" value="' + esc(sp.whatsapp || '') + '"></div></div>' +
       '<label>جملة تحت الأرقام</label><input id="s-text" value="' + esc(sp.text || '') + '">' +
       '<label>عنوان InstaPay لاستقبال التحويلات (اختياري)</label><input id="s-instapay" class="ltr" placeholder="عنوان الدفع المخصص للنشر" value="'+esc(sp.instapay||'')+'">'+
-      '<label>مفتاح TMDB للمكتبات (مرة واحدة لكل الأجهزة)</label><input id="s-tmdb-key" type="password" autocomplete="new-password" placeholder="مفتاح API v3" value="'+esc(sp.tmdbKey||'')+'"><p class="mut">يتزامن تلقائيًا مع الأجهزة عند المزامنة؛ لا يحتاج المشاهد إدخاله من التلفزيون.</p>'+ 
+      '<label for="s-tmdb-key">ربط TMDB للمكتبات</label><input id="s-tmdb-key" type="password" autocomplete="new-password" placeholder="مفتاح API v3" maxlength="32"><button class="btn sm" id="save-tmdb">حفظ مفتاح TMDB فقط</button><p class="mut">'+(sp.tmdbEnabled?'تم حفظ المفتاح على الخادم.':'أدخل المفتاح مرة واحدة.')+' الأجهزة تستقبل بيانات الأفلام والمسلسلات فقط.</p>'+
+
       '<label>الرسالة اللي تظهر لما الاشتراك يخلص</label><textarea id="s-lock">' + esc(lt) + '</textarea><button class="btn pri" id="s-save" style="width:100%;margin-top:14px">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">▣</span><div><h3>الهوية والشريط أثناء البث</h3><p class="mut">اختار العناصر اللي تظهر فوق الفيديو أو في الشريط السفلي.</p></div></div>'+
       '<div class="settings-switches"><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار هوية GRINTA Pro Player أثناء البث</label>'+
@@ -790,7 +791,7 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),tmdbKey:$('#s-tmdb-key').value.trim().slice(0,128),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
     function preview(){
       var s=readSupport(),brand=s.playbackBrand;
       $('.preview-brand').hidden=!brand.enabled;
@@ -803,6 +804,18 @@
     $$('input,textarea,select',v).forEach(function(el){el.addEventListener('input',preview);});preview();
     $('#s-brand-text').oninput=function(){ $('#brand-preview-text').textContent=this.value.trim()||'عبارة المناسبة تظهر هنا'; preview(); };
     $('#s-brand-position').onchange=function(){ $('.settings-preview').dataset.position=this.value; preview(); };
+    $('#save-tmdb').onclick=async function(){
+      var input=$('#s-tmdb-key'),key=input.value.trim();
+      if(!/^[0-9a-f]{32}$/i.test(key))return toast('راجع مفتاح API v3');
+      if(demo)return toast('الحفظ متاح في لوحة الإدارة فقط');
+      this.disabled=true;
+      try{
+        var result=await q(sb.from('settings').update({value:Object.assign({},sp,{tmdbKey:key})}).eq('key','support').select('value').single());
+        input.value='';
+        if(!result.value.tmdbEnabled)return toast('تعذّر تأكيد الربط');
+        toast('تم حفظ مفتاح TMDB على الخادم');load();
+      }catch(e){toast('تعذّر حفظ المفتاح');}finally{this.disabled=false;}
+    };
     $('#settings-refresh').onclick=function(){load();};
     $('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport(),policy=support.freeTrial;
