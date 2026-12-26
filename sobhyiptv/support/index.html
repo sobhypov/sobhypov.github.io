@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0f17">
-<title>التواصل مع الدعم الفني · SobhyIPTV</title>
+<title>التواصل مع الدعم الفني · GRINTA Pro Player</title>
 <link rel="stylesheet" href="../common.css">
+<link rel="stylesheet" href="../plans.css?v=1">
 <style>
 main{max-width:520px;margin:0 auto;padding:22px 16px 40px}
-.logo{font-size:26px;font-weight:900;text-align:center}.logo b{color:var(--ac2)}
+ .logo{font-size:26px;font-weight:900;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;direction:ltr}.logo b{color:var(--ac2)}
+.logo img{width:42px;height:42px;border-radius:12px}
+.success-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#0009;padding:20px}
+.success-overlay[hidden]{display:none}
+.success-box{width:min(360px,100%);background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center}
 h1{font-size:22px;text-align:center;margin:4px 0 18px}
 .stars{display:flex;justify-content:center;gap:6px;direction:rtl;margin:6px 0 4px}
 .stars button{background:none;border:0;font-size:44px;color:#334155;cursor:pointer;padding:0 2px;line-height:1}
@@ -22,14 +27,14 @@ h1{font-size:22px;text-align:center;margin:4px 0 18px}
 </head>
 <body>
 <main>
-  <div class="logo">Sobhy<b>IPTV</b></div>
+  <div class="logo"><img src="../dashboard/icon-192.png?v=grinta1" alt=""><span>GRINTA Pro Player</span></div>
   <h1>التواصل مع الدعم الفني</h1>
   <div class="card" id="form">
     <label style="text-align:center">قيّم البرنامج</label>
     <div class="stars" id="stars"></div>
     <label>رأيك أو المشكلة اللي قابلتك</label>
     <textarea id="comment" maxlength="1000" placeholder="اكتب هنا..."></textarea>
-    <label class="consent"><input type="checkbox" id="consent"><span>موافق إن اسمي ورقمي يوصلوا للدعم الفني بتاع SobhyIPTV علشان يتواصلوا معايا بخصوص رسالتي. مش هيتستخدموا في حاجة تانية.</span></label>
+    <label class="consent"><input type="checkbox" id="consent"><span>موافق إن اسمي ورقمي يوصلوا للدعم الفني بتاع GRINTA Pro Player علشان يتواصلوا معايا بخصوص رسالتي. مش هيتستخدموا في حاجة تانية.</span></label>
     <div id="cwrap" class="hidden">
       <div class="grid2"><div><label>اسمك</label><input id="name" maxlength="80"></div><div><label>رقم موبايلك</label><input id="phone" class="ltr" inputmode="tel" maxlength="30"></div></div>
     </div>
@@ -38,8 +43,12 @@ h1{font-size:22px;text-align:center;margin:4px 0 18px}
   </div>
   <div class="card done hidden" id="done"><div class="ic">✓</div><h2>شكراً، رسالتك وصلت</h2><p class="mut" id="done-sub">هنقرأها في أقرب وقت.</p></div>
   <div class="contact mut" id="contact"></div>
+  <section id="offers" hidden><h2>باقات الاشتراك</h2><div class="plan-grid" id="plan-cards"></div></section>
+  <section id="payment" hidden><h2>طريقة الدفع</h2><div id="payment-details"></div></section>
 </main>
+<div class="success-overlay" id="success" hidden><div class="success-box" role="dialog" aria-modal="true" aria-labelledby="success-title"><h2 id="success-title">✓ تم إرسال الرسالة بنجاح</h2><p>رسالتك وصلت للدعم الفني.</p><button class="btn pri" id="success-close">تمام</button></div></div>
 <script src="../config.js"></script>
+<script src="../plans.js?v=3"></script>
 <script>
 (function () {
   var C = window.SOBHY_CLOUD || {}, $ = function (s) { return document.querySelector(s); };
@@ -58,9 +67,12 @@ h1{font-size:22px;text-align:center;margin:4px 0 18px}
   $('#consent').onchange = function () { $('#cwrap').classList.toggle('hidden', !this.checked); };
   if (!C.url || !h.d || !h.t) { $('#form').innerHTML = '<p class="mut" style="text-align:center">افتح الصفحة دي من الكود اللي على شاشة التليفزيون (الإعدادات ثم التواصل مع الدعم الفني).</p>'; }
   else rpc('support_info').then(function (s) {
-    var n = s.whatsapp || s.phone; if (!n) return;
-    var wa = String(n).replace(/[^\d]/g, ''); if (/^01\d{9}$/.test(wa)) wa = '2' + wa;
-    $('#contact').innerHTML = 'أو كلّم ' + (s.name ? s.name.replace(/[<>&]/g, '') : 'الدعم الفني') + ' على <a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" class="ltr">' + String(n).replace(/[<>&]/g, '') + '</a>';
+    if(!s)return;
+    GrintaPlans.contact($('#contact'),s);
+    var choose=GrintaPlans.payment($('#payment-details'),s,{request:true});
+    GrintaPlans.render($('#plan-cards'),s.plans,choose||null);
+    $('#offers').hidden=!$('#plan-cards').children.length;
+    $('#payment').hidden=!$('#payment-details').children.length;
   }).catch(function () {});
   $('#send').onclick = function () {
     var b = this, c = $('#consent').checked, comment = $('#comment').value.trim();
@@ -73,8 +85,10 @@ h1{font-size:22px;text-align:center;margin:4px 0 18px}
         if (!r.ok) { b.disabled = false; $('#err').textContent = r.error === 'too_many' ? 'بعت رسايل كتير النهارده، جرّب بكرة.' : 'حصلت مشكلة، جرّب تاني.'; return; }
         $('#form').classList.add('hidden'); $('#done').classList.remove('hidden');
         if (c) $('#done-sub').textContent = 'هنرجعلك على الرقم اللي سبته.';
+        $('#success').hidden=false;$('#success-close').focus();
       }).catch(function () { b.disabled = false; $('#err').textContent = 'مفيش اتصال، جرّب تاني.'; });
   };
+  $('#success-close').onclick=function(){$('#success').hidden=true;};
 })();
 </script>
 </body>

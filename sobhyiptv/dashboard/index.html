@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0b0f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Grinta IPTV لوحة التحكم">
-<title>Grinta IPTV لوحة التحكم</title>
-<link rel="manifest" href="manifest.json?v=grinta1">
-<link rel="icon" href="icon.svg?v=grinta1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=grinta1">
+<meta name="apple-mobile-web-app-title" content="GRINTA Pro Player لوحة التحكم">
+<title>GRINTA Pro Player لوحة التحكم</title>
+<link rel="manifest" href="manifest.json?v=grinta2">
+<link rel="icon" href="icon.svg?v=grinta2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=grinta2">
 <link rel="stylesheet" href="../common.css">
 <link rel="stylesheet" href="../plans.css?v=1">
 <style>
@@ -78,10 +78,11 @@ h2{font-size:17px;margin:22px 2px 10px}
 @media(min-width:850px){.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-intro{margin-top:10px}.settings-card{padding:18px}}
 @media(max-width:480px){.settings-intro{align-items:flex-start}.settings-intro .btn{white-space:nowrap}.settings-preview{min-height:96px}}
 </style>
-</head>
+<style>.settings-preview .preview-brand{flex-direction:column;align-items:center;text-align:center;gap:4px}.settings-preview .preview-logo{display:block;object-fit:contain;background:none;border-radius:50%}.settings-preview .preview-brand b{max-width:42vw;white-space:nowrap;font-size:13px}</style>
+<style>.dashboard-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.dashboard-brand img{display:block}.dashboard-brand bdi{font-size:16px}.logo img{display:block;margin:0 auto 5px}.settings-preview .preview-brand{flex-direction:column;align-items:center;text-align:center;gap:4px}.settings-preview .preview-logo{display:block;object-fit:contain;background:none;border-radius:50%}.settings-preview .preview-brand b{max-width:42vw;white-space:nowrap;font-size:13px}</style></head>
 <body>
 <div id="login" class="hidden">
-  <div class="logo"><img src="icon-192.png?v=grinta1" alt="" width="38" height="38" style="vertical-align:middle;margin-inline-end:8px"><bdi dir="ltr">Grinta <b>IPTV</b></bdi></div>
+  <div class="logo"><img src="icon-192.png?v=grinta2" alt="" width="38" height="38" style="vertical-align:middle;margin-inline-end:8px"><bdi dir="ltr">GRINTA Pro Player</bdi></div>
   <p class="mut" style="text-align:center;margin-top:0">لوحة التحكم</p>
   <div class="card">
     <label>الإيميل</label><input id="lg-email" type="email" autocomplete="username" class="ltr">
@@ -95,7 +96,7 @@ h2{font-size:17px;margin:22px 2px 10px}
 
 <div id="app" class="hidden">
   <header>
-    <h1><img src="icon-192.png?v=grinta1" alt="" width="38" height="38" style="vertical-align:middle;margin-inline-end:8px"><bdi dir="ltr">Grinta <b>IPTV</b></bdi> <span class="mut" style="font-size:13px;font-weight:400" id="hdr-sub">لوحة التحكم</span></h1>
+    <h1 class="dashboard-brand"><img src="icon-192.png?v=grinta2" alt="" width="38" height="38"><bdi dir="ltr">GRINTA Pro Player</bdi> <span class="mut" style="font-size:13px;font-weight:400" id="hdr-sub">لوحة التحكم</span></h1>
     <button class="btn sm" id="refresh" title="تحديث">تحديث</button>
   </header>
   <main id="view"></main>
@@ -105,6 +106,6 @@ h2{font-size:17px;margin:22px 2px 10px}
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
 <script src="../plans.js?v=3"></script>
-<script src="app.js?v=3.0.4"></script>
+<script src="app.js?v=3.0.6"></script>
 </body>
 </html>

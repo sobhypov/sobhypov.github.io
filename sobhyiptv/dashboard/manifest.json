@@ -1,6 +1,6 @@
 {
-  "name": "Grinta IPTV لوحة التحكم",
-  "short_name": "Grinta IPTV لوحة التحكم",
+  "name": "GRINTA Pro Player لوحة التحكم",
+  "short_name": "GRINTA Pro Player لوحة التحكم",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

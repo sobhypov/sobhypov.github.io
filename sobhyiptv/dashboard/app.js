@@ -1,4 +1,4 @@
-/* Grinta IPTV dashboard. Works on a computer and as a phone app (Add to Home Screen). */
+/* GRINTA Pro Player dashboard. Works on a computer and as a phone app (Add to Home Screen). */
 (function () {
   'use strict';
   var CFG = window.SOBHY_CLOUD || {};
@@ -106,10 +106,11 @@
       q(sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(300)),
       q(sb.from('messages').select('*').order('id', { ascending: false }).limit(100)),
       q(sb.from('ads').select('*').order('id', { ascending: false }).limit(200)),
-      q(sb.from('settings').select('*'))
+      q(sb.from('settings').select('*')),
+      q(sb.from('grinta_installs').select('*')).catch(function(){return null;})
     ]).then(function (r) {
       if(req!==revision)return;
-      S.stats = r[0]; S.lic = r[1]; S.dev = r[2]; S.fb = r[3]; S.msg = r[4]; S.ads = r[5];
+      S.installs=r[7]; S.stats = r[0]; S.lic = r[1]; S.dev = r[2]; S.fb = r[3]; S.msg = r[4]; S.ads = r[5];
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
       render();
       notifySupport();
@@ -170,6 +171,7 @@
     var max = Math.max.apply(null, days.map(function (x) { return x.m; }).concat([1]));
     v.innerHTML =
       '<div class="stats">' + homeStatCards(s) + '</div>' +
+      installSummary() +
       '<h2>ساعات المشاهدة آخر 14 يوم</h2><div class="card"><div class="bars">' +
       days.map(function (x) {
         return '<button class="day-bar" data-day="' + x.d.toISOString().slice(0,10) + '" title="' + hours(x.m) + '"><i style="height:' + Math.round(x.m / max * 100) + '%"></i><span>' + x.d.getDate() + '</span></button>';
@@ -187,6 +189,16 @@
       var d=daily.find(function(x){return x.day===b.dataset.day;});
       sheet('<h3>'+esc(b.dataset.day)+'</h3><p>إجمالي المشاهدة '+hours(d&&d.minutes)+'</p><button class="btn" data-close>إغلاق</button>');
     };});
+  }
+  function installSummary() {
+    var names={play:'Google Play',galaxy:'Galaxy Store',manual:'تثبيت يدوي',brew:'TizenBrew',unknown:'غير محدد'};
+    var data=S.installs,total=0,recent=0,trials=0;
+    if(!data)return '<section class="card"><h2>تسجيلات التطبيق</h2>المعروض في قائمة الأجهزة '+S.dev.length+' جهاز · إحصاء المصادر غير متاح حاليًا</section>';
+    var rows=data.map(function(d){
+      total+=Number(d.total);recent+=Number(d.recent);trials+=Number(d.trials);
+      return '<div class="row" style="justify-content:space-between"><span>'+esc(d.platform||'غير محدد')+' · '+esc(names[d.source]||names.unknown)+'</span><b>'+Number(d.total)+' جهاز</b></div>';
+    }).join('');
+    return '<section class="card" style="margin-top:14px"><h2>تسجيلات التطبيق حسب المنصة والمصدر</h2><p>إجمالي الأجهزة '+total+' · آخر ٣٠ يوم '+recent+' · تجارب سارية '+trials+'</p>'+rows+'<p class="mut">يُسجَّل المصدر عند أول مزامنة تدعم الميزة. التحميلات التي لم تفتح التطبيق لا تظهر هنا.</p></section>';
   }
   function homeStatCards(s) {
     var cards=[
@@ -385,7 +397,7 @@
   function planText(l) { return l.plan === 'custom' ? l.days + ' يوم' : PLANS[l.plan] || l.plan; }
   function customerMsg(l) {
     return 'أهلاً' + (l.customer_name ? ' ' + l.customer_name : '') + '،\n' +
-      'ده كود تفعيل برنامج Grinta IPTV: ' + fmtCode(l.code) + '\n' +
+      'ده كود تفعيل برنامج GRINTA Pro Player: ' + fmtCode(l.code) + '\n' +
       'المدة: ' + planText(l) + '، وبتبدأ من أول ما تدخل الكود.\n' +
       'خطوات تثبيت البرنامج على تليفزيون سامسونج:\n' + installUrl() + '\n' +
       'لو احتجت أي حاجة كلّمني.';
@@ -725,7 +737,7 @@
 
   // ------------------------------------------------------------ settings
   function vSettings(v) {
-    var sp = S.set.support || {}, lt = S.set.lock_text || '';
+    var sp = S.set.support || {}, lt = S.set.lock_text || '', prm = sp.promotion || {}, trial = sp.freeTrial || {};
     var plans=GrintaPlans.types.map(function(t){
       var p=(sp.plans||[]).find(function(x){return x.type===t[0];})||{};
       return '<div class="item" data-plan="'+t[0]+'"><label><input type="checkbox" data-enabled '+(p.enabled?'checked':'')+'> إظهار باقة '+t[1]+'</label>'+
@@ -739,15 +751,30 @@
       '<div><label>رقم الواتساب</label><input id="s-wa" class="ltr" inputmode="tel" value="' + esc(sp.whatsapp || '') + '"></div></div>' +
       '<label>جملة تحت الأرقام</label><input id="s-text" value="' + esc(sp.text || '') + '">' +
       '<label>عنوان InstaPay لاستقبال التحويلات (اختياري)</label><input id="s-instapay" class="ltr" placeholder="عنوان الدفع المخصص للنشر" value="'+esc(sp.instapay||'')+'">'+
+      '<label>مفتاح TMDB للمكتبات (مرة واحدة لكل الأجهزة)</label><input id="s-tmdb-key" type="password" autocomplete="new-password" placeholder="مفتاح API v3" value="'+esc(sp.tmdbKey||'')+'"><p class="mut">يتزامن تلقائيًا مع الأجهزة عند المزامنة؛ لا يحتاج المشاهد إدخاله من التلفزيون.</p>'+ 
       '<label>الرسالة اللي تظهر لما الاشتراك يخلص</label><textarea id="s-lock">' + esc(lt) + '</textarea><button class="btn pri" id="s-save" style="width:100%;margin-top:14px">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">▣</span><div><h3>الهوية والشريط أثناء البث</h3><p class="mut">اختار العناصر اللي تظهر فوق الفيديو أو في الشريط السفلي.</p></div></div>'+
-      '<div class="settings-switches"><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار هوية Grinta IPTV أثناء البث</label>'+
+      '<div class="settings-switches"><label><input type="checkbox" id="s-brand-enabled" '+((sp.playbackBrand||{}).enabled===false?'':'checked')+'> إظهار هوية GRINTA Pro Player أثناء البث</label>'+
+      '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار اسم البرنامج</label>'+
       '<label><input type="checkbox" id="s-brand-logo" '+((sp.playbackBrand||{}).logo===false?'':'checked')+'> إظهار الشعار</label>'+
-      '<label><input type="checkbox" id="s-brand-name" '+((sp.playbackBrand||{}).name===false?'':'checked')+'> إظهار كلمة Grinta IPTV</label>'+
       '<label><input type="checkbox" id="s-brand-ticker" '+((sp.playbackBrand||{}).ticker===false?'':'checked')+'> إظهار شريط الأخبار والإعلانات أسفل البث</label></div>'+
       '<label>مكان الشعار والنص المرافق</label><select id="s-brand-position">'+[['top-right','أعلى اليمين'],['top-left','أعلى الشمال'],['bottom-right','أسفل اليمين'],['bottom-left','أسفل الشمال']].map(function(x){return '<option value="'+x[0]+'" '+((sp.playbackBrand||{}).position===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+
       '<label>نص المناسبة تحت الشعار</label><input id="s-brand-text" maxlength="120" placeholder="رمضان كريم" value="'+esc((sp.playbackBrand||{}).text||'')+'">'+
-      '<div class="settings-preview" data-position="'+(['top-right','top-left','bottom-right','bottom-left'].indexOf((sp.playbackBrand||{}).position)>=0?(sp.playbackBrand||{}).position:'top-right')+'"><div class="preview-brand"><span class="preview-logo">G</span><div><b>Grinta IPTV</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
+      '<label>جملة الشريط أثناء البث</label><input id="ticker-copy" maxlength="220" value="'+esc((sp.playbackBrand||{}).tickerText||'')+'" placeholder="يُستخدم نص المناسبة لو تركتها فارغة"><label>محتوى الشريط</label><select id="ticker-mode"><option value="mix">الجملة مع الأخبار والإعلانات</option><option value="solo" '+((sp.playbackBrand||{}).tickerMode==='solo'?'selected':'')+'>الجملة فقط</option></select>'+
+      '<div class="settings-preview" data-position="'+(['top-right','top-left','bottom-right','bottom-left'].indexOf((sp.playbackBrand||{}).position)>=0?(sp.playbackBrand||{}).position:'top-right')+'"><div class="preview-brand"><img class="preview-logo" src="icon-192.png" alt=""><div><b>GRINTA Pro Player</b><small id="brand-preview-text">'+esc((sp.playbackBrand||{}).text||'عبارة المناسبة تظهر هنا')+'</small></div></div><div class="preview-ticker">آخر الأخبار والإعلانات تتحرك هنا أسفل البث</div></div></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">✦</span><div><h3>إعلان المتابعة المنبثق</h3><p class="mut">تحكم في ظهوره على أجهزة العملاء ومواعيده ومدته.</p></div></div>'+ 
+      '<div class="settings-switches"><label><input type="checkbox" id="promo-enabled" '+(prm.enabled===false?'':'checked')+'> تفعيل الإعلان المنبثق</label><label><input type="checkbox" id="promo-in-player" '+(prm.inPlayer===false?'':'checked')+'> إظهاره أثناء تشغيل الفيديو</label>'+ 
+      '<label><input type="checkbox" id="promo-youtube" '+((prm.platforms||['youtube','tiktok','facebook']).includes('youtube')?'checked':'')+'> شعار YouTube</label><label><input type="checkbox" id="promo-tiktok" '+((prm.platforms||['youtube','tiktok','facebook']).includes('tiktok')?'checked':'')+'> شعار TikTok</label><label><input type="checkbox" id="promo-facebook" '+((prm.platforms||['youtube','tiktok','facebook']).includes('facebook')?'checked':'')+'> شعار Facebook</label></div>'+ 
+      '<label>نص الإعلان</label><input id="promo-text" maxlength="160" value="'+esc(prm.text||'تابعنا واشترك ليصلك كل جديد')+'">'+
+      '<label>اسم المستخدم أو الحساب</label><input id="promo-user" maxlength="60" value="'+esc(prm.username||'SobhyPOV')+'" placeholder="اسم الحساب بدون @">'+
+      '<div class="grid2"><div><label>التكرار بالدقائق (0 لتعطيله)</label><select id="promo-interval">'+[0,5,10,15,30,60].map(function(n){return '<option value="'+n+'" '+(Number(prm.intervalMinutes===undefined?15:prm.intervalMinutes)===n?'selected':'')+'>'+(n?n+' دقيقة':'حسب المواعيد فقط')+'</option>';}).join('')+'</select></div><div><label>مدة العرض</label><select id="promo-duration">'+[10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(prm.durationSeconds||15)===n?'selected':'')+'>'+n+' ثانية</option>';}).join('')+'</select></div></div>'+ 
+      '<label>مواعيد يومية اختيارية (مثال 09:00, 15:30)</label><input id="promo-times" class="ltr" value="'+esc(prm.times||'')+'" placeholder="09:00, 15:30">'+
+      '<label>مكان الإعلان</label><select id="promo-position">'+[['bottom-left','أسفل الشمال'],['bottom-right','أسفل اليمين'],['top-left','أعلى الشمال'],['top-right','أعلى اليمين'],['top-center','أعلى المنتصف']].map(function(x){return '<option value="'+x[0]+'" '+((prm.position||'bottom-left')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+ 
+      '<p class="mut">المواعيد حسب ساعة الجهاز، وتقدر تجمع بين التكرار الدوري ومواعيد يومية. الإعدادات تُرسل للأجهزة مع مزامنتها القادمة.</p></section>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◷</span><div><h3>التجربة المجانية حسب المنصة</h3><p class="mut">حدد مدة التجربة والمنصات المسموح لها.</p></div></div>'+ 
+      '<div class="settings-switches"><label><input type="checkbox" id="trial-enabled" '+(trial.enabled?'checked':'')+'> تفعيل سياسة التجربة المجانية</label><label><input type="checkbox" id="trial-tizen" '+((trial.platforms||[]).includes('tizen')?'checked':'')+'> تليفزيونات Samsung / Tizen</label><label><input type="checkbox" id="trial-android" '+((trial.platforms||[]).includes('android')?'checked':'')+'> Android</label><label><input type="checkbox" id="trial-ios" '+((trial.platforms||[]).includes('ios')?'checked':'')+'> iPhone / iPad</label></div>'+ 
+      '<label>مدة التجربة</label><select id="trial-days">'+[1,7,14,30].map(function(n){return '<option value="'+n+'" '+(Number(trial.days||7)===n?'selected':'')+'>'+n+(n===1?' يوم':' أيام')+'</option>';}).join('')+'</select>'+ 
+      '<label>مصدر التثبيت المؤهل</label><select id="trial-scope"><option value="platform">كل مصادر المنصات المختارة</option><option value="play" '+(trial.scope==='play'?'selected':'')+'>Google Play فقط على Android</option></select><p class="mut">تبدأ مرة لكل تسجيل جهاز جديد عند أول مزامنة خلال ٢٤ ساعة. يحدد أندرويد مصدر التثبيت. اختيار Samsung يشمل جميع نسخ Tizen.</p><button class="btn pri" id="trial-save">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
@@ -763,16 +790,23 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),tmdbKey:$('#s-tmdb-key').value.trim().slice(0,128),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
     function preview(){
-      var s=readSupport();GrintaPlans.contact($('#contact-preview'),s);GrintaPlans.payment($('#payment-preview'),s);GrintaPlans.render($('#plan-preview'),s.plans);
+      var s=readSupport(),brand=s.playbackBrand;
+      $('.preview-brand').hidden=!brand.enabled;
+      $('.preview-logo').hidden=!brand.logo;
+      $('.preview-brand b').hidden=!brand.name;
+      $('.preview-ticker').hidden=!brand.ticker;
+      $('.preview-ticker').textContent=[brand.tickerText||brand.text,brand.tickerMode==='solo'&&(brand.tickerText||brand.text)?'':'الأخبار والإعلانات'].filter(Boolean).join(' • ');
+      GrintaPlans.contact($('#contact-preview'),s);GrintaPlans.payment($('#payment-preview'),s);GrintaPlans.render($('#plan-preview'),s.plans);
     }
-    $$('input,textarea',v).forEach(function(el){el.addEventListener('input',preview);});preview();
+    $$('input,textarea,select',v).forEach(function(el){el.addEventListener('input',preview);});preview();
     $('#s-brand-text').oninput=function(){ $('#brand-preview-text').textContent=this.value.trim()||'عبارة المناسبة تظهر هنا'; preview(); };
     $('#s-brand-position').onchange=function(){ $('.settings-preview').dataset.position=this.value; preview(); };
     $('#settings-refresh').onclick=function(){load();};
-    $('#s-save').onclick=$('#plans-save').onclick = function () {
-      var support=readSupport();
+    $('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
+      var support=readSupport(),policy=support.freeTrial;
+      if(policy.enabled && (!policy.platforms.length || (policy.scope==='play' && policy.platforms.join()!=='android')))return toast('اختار منصة للتجربة. لمصدر Google Play اختار Android وحده.');
       if(support.plans.some(function(p){return p.enabled&&(p.price===''||!Number.isFinite(Number(p.price))||Number(p.price)<0);}))
         return toast('اكتب سعر صحيح لكل باقة مفعلة');
       var rows = [
