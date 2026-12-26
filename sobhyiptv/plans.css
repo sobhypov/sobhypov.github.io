@@ -1,0 +1,15 @@
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:12px 0}
+.plan-card{position:relative;overflow:hidden;isolation:isolate;border:1px solid #ffffff29;border-radius:16px;padding:16px;background:linear-gradient(135deg,#29203b,#172438 65%,#173e48);color:#fff;box-shadow:0 6px 20px #0003}
+.plan-card:before{content:"";position:absolute;z-index:-1;inset:-50%;background:linear-gradient(110deg,transparent 40%,#ffffff18 50%,transparent 60%);transform:translateX(-65%);animation:plan-shine 6s ease-in-out infinite}
+.plan-card h3{margin:0 0 8px;font-size:17px}.plan-card strong{font-size:24px;color:#67e8f9}.plan-card p{margin:8px 0 0;font-size:13px;line-height:1.5;color:#d5dbea;white-space:pre-wrap}
+@keyframes plan-shine{0%,55%{transform:translateX(-65%)}85%,100%{transform:translateX(65%)}}
+@media(prefers-reduced-motion:reduce){.plan-card:before{animation:none}}
+.wa-mark{display:inline-flex;align-items:center;vertical-align:middle;color:#25d366}.wa-mark svg{width:22px;height:22px;fill:currentColor}
+.payment-method{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.instapay-logo{display:inline-block;width:112px;height:auto;background:#fafafa;border-radius:8px;padding:5px 7px}
+.payment-address{overflow-wrap:anywhere;unicode-bidi:isolate}
+.contact-line{margin:6px 0}.contact-line a{display:inline-flex;align-items:center;gap:5px;color:#4ade80;text-decoration:none}
+.contact-line a:hover{text-decoration:underline}
+.plan-select,.payment-whatsapp{display:inline-block;border:0;border-radius:10px;background:#174b40;color:#bbf7d0;padding:9px 13px;font:inherit;cursor:pointer;text-decoration:none;margin-top:10px}
+.payment-whatsapp{background:#128c52;color:#fff;font-weight:700}
+.payment-plan{display:block;width:100%;margin:8px 0;padding:9px;border-radius:8px}
