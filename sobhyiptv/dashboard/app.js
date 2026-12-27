@@ -922,6 +922,31 @@
         toast('تم حفظ مفتاح OMDb على الخادم');load();
       }catch(e){toast('تعذّر حفظ المفتاح');}finally{this.disabled=false;}
     };
+    ['promotion','playbackBrand'].forEach(function(kind){
+      var promo=kind==='promotion',anchor=$(promo?'#promo-position':'#ticker-mode');
+      var btn=document.createElement('button'),note=document.createElement('p');
+      btn.type='button';btn.className='btn primary';btn.textContent=promo?'عرض الإعلان الآن':'عرض رسالة الشريط الآن';
+      note.className='mut';note.textContent='مرة واحدة على الأجهزة المحدّثة المتصلة خلال نحو دقيقة. الحفظ العادي للجدولة فقط.';
+      anchor.insertAdjacentElement('afterend',btn);btn.after(note);
+      btn.onclick=async function(){
+        var data=readSupport()[kind],msg=(promo?data.text:data.tickerText).trim();
+        if(!msg || (promo&&!data.platforms.length))return toast('اكتب الرسالة واختر المنصات للإعلان');
+        if(demo)return toast('العرض التجريبي لا يرسل للأجهزة');
+        btn.disabled=true;
+        try{
+          var rec=await q(sb.from('settings').select('value').eq('key','support').single());
+          var val=rec.value||{},stamp=Date.now();
+          var action={id:String(stamp)+'-'+Math.random().toString(36).slice(2),at:stamp,text:msg.slice(0,220),duration:promo?data.durationSeconds:30};
+          if(promo)Object.assign(action,{platforms:data.platforms,position:data.position,username:data.username,inPlayer:data.inPlayer});
+          var next=Object.assign({},val,{[kind+'Now']:action});
+          var saved=await q(sb.from('settings').update({value:next}).eq('key','support').select('key').single());
+          if(!saved)throw Error();
+          sp[kind+'Now']=action;
+          note.textContent='اتسجل طلب العرض الساعة '+new Date().toLocaleTimeString('ar-EG')+' لمدة '+action.duration+' ثانية. متوقع خلال دقيقة، وينتهي الطلب بعد دقيقتين. ده مش تأكيد استلام.';
+        }catch(e){toast('تعذّر تأكيد الطلب. حدّث الصفحة وراجع الإعدادات');}
+        finally{btn.disabled=false;}
+      };
+    });
     $('#settings-refresh').onclick=function(){load();};
     $('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport(),policy=support.freeTrial;
