@@ -975,15 +975,13 @@
         if(demo)return toast('العرض التجريبي لا يرسل للأجهزة');
         btn.disabled=true;
         try{
-          var rec=await q(sb.from('settings').select('value').eq('key','support').single());
-          var val=rec.value||{},stamp=Date.now();
+          var stamp=Date.now();
           var action={id:String(stamp)+'-'+Math.random().toString(36).slice(2),at:stamp,text:msg.slice(0,220),duration:promo?data.durationSeconds:30};
           if(promo)Object.assign(action,{platforms:data.platforms,position:data.position,username:data.username,inPlayer:data.inPlayer});
           var slot=kind+'Now';
           if(to!=='all'){slot=kind+'Preview';action.target=to;}
-          var next=Object.assign({},val,{[slot]:action});
-          var saved=await q(sb.from('settings').update({value:next}).eq('key','support').select('key').single());
-          if(!saved)throw Error();
+          var patch={};patch[slot]=action;
+          await saveSupportPatch(patch);
           sp[slot]=action;
           note.textContent='اتسجل طلب العرض الساعة '+new Date().toLocaleTimeString('ar-EG')+' لمدة '+action.duration+' ثانية. متوقع خلال دقيقة، وينتهي الطلب بعد دقيقتين. ده مش تأكيد استلام.';
         }catch(e){toast('تعذّر تأكيد الطلب. حدّث الصفحة وراجع الإعدادات');}
