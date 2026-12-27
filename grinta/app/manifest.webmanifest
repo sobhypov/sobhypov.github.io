@@ -1,0 +1,16 @@
+{
+  "name": "GRINTA Pro Player",
+  "short_name": "GRINTA Pro Player",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0c15",
+  "theme_color": "#0b0c15",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

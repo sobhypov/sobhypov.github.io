@@ -1,0 +1,75 @@
+/* Layouts remain navigable in every theme, including on narrow displays. */
+[hidden]{display:none!important}
+body[data-nav=side] #cinema-nav{display:flex;position:static;width:auto;flex-direction:row;align-items:center;overflow-x:auto;box-shadow:none;border:0;padding:10px 0}
+body[data-nav=side].menu-open #cinema-nav{position:fixed;top:70px;right:0;bottom:0;width:min(320px,85vw);flex-direction:column;align-items:stretch;background:var(--surface);z-index:40;overflow:auto;padding:12px;box-shadow:0 8px 35px #0008}
+body[data-nav=rail] #cinema-nav{overflow-x:auto;justify-content:flex-start;scrollbar-width:none;flex-wrap:nowrap}
+body[data-nav=rail] #cinema-nav button:not([data-mode]):not(.nav-more){display:flex}
+body[data-nav=rail] #cinema-nav button{flex:0 0 auto;min-width:58px;padding:5px 9px}
+
+body[data-nav=rail].menu-open #cinema-nav{flex-wrap:nowrap}
+body[data-nav=rail].menu-open #cinema-nav button{flex:0 0 auto}
+body[data-nav=rail] #cinema-nav .nav-symbol{font-size:20px}
+body[data-nav=top] #cinema-nav button{flex:none}
+.theme-label{display:flex;flex-direction:column;gap:2px}
+.theme-label small{font-size:11px;color:var(--muted);line-height:1.4}
+.theme-option{align-items:flex-start}
+.dev-carousel .dev-carousel-button{min-height:32px;padding:4px 9px}
+.track-row .track-cover{width:42px;height:48px}
+.track-row{align-items:center}
+
+/* Cinema uses a featured screen and horizontal poster shelves. */
+body[data-layout=cinema] .touch-sheet{border-radius:24px 24px 10px 10px}
+body[data-layout=cinema] .poster-row{gap:14px}
+/* Glass uses a dashboard grid and floating sheets. */
+body[data-layout=glass] #cinema-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body[data-layout=glass] .cinema-hero,body[data-layout=glass] #cinema-home>.empty-home{grid-column:1/-1}
+body[data-layout=glass] .home-section{margin:0;padding:12px;background:var(--surface);border-radius:22px;min-width:0}
+body[data-layout=glass] .touch-overlay{align-items:center}
+body[data-layout=glass] .touch-sheet{border-radius:28px;background:var(--raised);box-shadow:0 20px 70px #0009}
+/* Calm uses an editorial list and a side panel. */
+body[data-layout=calm] .poster-row{display:grid;grid-template-columns:1fr;overflow:visible;gap:8px}
+body[data-layout=calm] .poster-row .poster-card,body[data-layout=calm] #results.poster-grid .poster-card{display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto auto;column-gap:12px;text-align:right;align-items:center;width:100%;background:var(--surface);padding:8px}
+body[data-layout=calm] .poster-art{grid-row:1/3;aspect-ratio:4/5;width:76px;border-radius:5px}
+body[data-layout=calm] #results.poster-grid{grid-template-columns:1fr}
+body[data-layout=calm] .touch-overlay{justify-content:flex-end;align-items:stretch;padding:0}
+body[data-layout=calm] .touch-sheet{width:min(440px,94vw);max-height:100dvh;border-radius:18px 0 0 18px}
+/* Neon uses broad image tiles and full-height detail views. */
+body[data-layout=neon] .poster-row{gap:8px}
+body[data-layout=neon] .poster-art{aspect-ratio:16/9;border-radius:5px}
+body[data-layout=neon] #results.poster-grid .poster-art{aspect-ratio:16/9}
+body[data-layout=neon] .touch-overlay{padding:0}
+body[data-layout=neon] .touch-sheet{width:100%;max-width:none;max-height:100dvh;height:100dvh;border-radius:0}
+/* Stadium uses horizontal cards and section scoreboards. */
+body[data-layout=stadium] .home-section{border:1px solid var(--line);padding:12px;border-radius:10px}
+body[data-layout=stadium] .poster-row .poster-card{flex-basis:clamp(160px,44vw,300px)}
+body[data-layout=stadium] .poster-art{aspect-ratio:16/9;border-radius:8px}
+body[data-layout=stadium] .touch-sheet{border-top:4px solid var(--ac);border-radius:12px}
+/* Ocean splits the hero and uses wider shelves. */
+body[data-layout=ocean] .poster-art{aspect-ratio:16/9;border-radius:24px}
+body[data-layout=ocean] .poster-row .poster-card{flex-basis:clamp(150px,42vw,300px)}
+body[data-layout=ocean] .touch-overlay{align-items:center}
+body[data-layout=ocean] .touch-sheet{border-radius:32px;border:1px solid var(--ac)}
+/* Royal frames portrait cards in a dense grid. */
+body[data-layout=royal] .poster-art{border:2px solid var(--ac);border-radius:3px;padding:3px}
+body[data-layout=royal] .home-section{border-top:1px solid var(--ac);padding-top:12px}
+body[data-layout=royal] .touch-overlay{align-items:center}
+body[data-layout=royal] .touch-sheet{border:2px solid var(--ac);border-radius:8px}
+/* Red uses a compact, vertically stacked catalogue. */
+body[data-layout=red] .poster-row{display:grid;grid-template-columns:1fr;overflow:visible}
+body[data-layout=red] .poster-card{width:100%;display:grid;grid-template-columns:110px 1fr;grid-template-rows:auto auto;gap:2px 10px;background:var(--surface);padding:8px}
+body[data-layout=red] .poster-art{grid-row:1/3;aspect-ratio:16/9;border-radius:6px}
+body[data-layout=red] #results.poster-grid{grid-template-columns:1fr}
+body[data-layout=red] .touch-sheet{border-radius:6px 6px 0 0;width:100%;max-width:none}
+@media(min-width:700px){
+  body[data-layout=glass] #cinema-home{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-layout=calm] .poster-row,body[data-layout=red] .poster-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  body[data-layout=glass] #cinema-home{grid-template-columns:1fr}
+  body[data-layout=glass] .poster-row .poster-card{flex-basis:120px}
+  body[data-hero=split] .hero-copy{width:55%;padding:10px}
+}
+.support-success-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#0009;padding:20px}
+.support-success-box{width:min(360px,100%);background:var(--panel,#182131);color:var(--text,#fff);border:1px solid #ffffff30;border-radius:20px;padding:24px;text-align:center;box-shadow:0 16px 48px #0007}
+.support-success-box h2{font-size:20px;margin:0 0 8px}
+.support-success-box button{margin-top:10px;min-width:100px}

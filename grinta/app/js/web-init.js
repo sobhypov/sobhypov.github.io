@@ -1,0 +1,1 @@
+window.GRINTA_MOBILE=!0,window.GRINTA_PLATFORM="web",window.GRINTA_VERSION="3.0.61",window.GRINTA_INSTALL_SOURCE="web";
