@@ -93,12 +93,14 @@ function acceptsAd(config,paid,platform){
     if (!home) return;
     var sp=support(), cfg=sp.freeAds||{}, paid=document.documentElement.classList.contains('grinta-pro-mode');
     var platform='web';
-    var ads=acceptsAd(cfg,paid,platform)?validSlides(sp):[],plans=paid?[]:enabledPlans(sp),sig=JSON.stringify([ads,plans,cfg.duration,sp.instapay,sp.whatsapp,sp.phone]);
+    var ads=acceptsAd(cfg,paid,platform)?validSlides(sp):[],plans=enabledPlans(sp),sig=JSON.stringify([ads,plans,cfg.showPlans,cfg.duration,sp.instapay,sp.whatsapp,sp.phone]);
     var old = document.getElementById('grinta-mobile-offers');
-    if (!ads.length && !plans.length) { if (old) old.remove(); clearInterval(timer); timer = null; signature = sig; return; }
+    
+    if (!ads.length && !plans.length) { var op=document.querySelector('.gr-mobile-plans-section');if(op)op.remove();if (old) old.remove(); clearInterval(timer); timer = null; signature = sig; return; }
     if (old && old.parentNode === home && signature === sig) return;
     signature = sig; index = Math.min(index, Math.max(0, ads.length - 1));
     if (old) old.remove();
+    var oldPlans=document.querySelector('.gr-mobile-plans-section');if(oldPlans)oldPlans.remove();
     var card = h('section', 'gr-mobile-offers'); card.id = 'grinta-mobile-offers'; card.setAttribute('aria-label', 'العروض والباقات');
     if (ads.length) {
       var slide = ads[index], stage = h('div', 'gr-mobile-offer-stage'), media;
@@ -116,7 +118,7 @@ function acceptsAd(config,paid,platform){
         controls.append(prev, h('span', '', (index + 1) + ' / ' + ads.length), next); card.append(controls);
       }
     }
-    if (plans.length && !(ads.length && cfg.hidePlans!==false)) {
+    if (plans.length && cfg.showPlans!==false) {
       var title = h('h3', 'gr-mobile-plans-title', 'باقات التجديد');
       var strip = h('div', 'gr-mobile-plan-strip');
       plans.forEach(function (p) {
@@ -125,9 +127,9 @@ function acceptsAd(config,paid,platform){
         if (p.details) b.append(h('small', '', p.details));
         b.append(h('span', '', 'تفاصيل الاشتراك ›')); b.onclick = function () { openPlan(p); }; strip.append(b);
       });
-      card.append(title, strip);
+      var planSection=h('section','gr-mobile-offers gr-mobile-plans-section');planSection.setAttribute('aria-label','باقات الاشتراك');planSection.append(title,strip);
     }
-    home.append(card);
+    home.prepend(card);if(plans.length && cfg.showPlans!==false){card.after(planSection);}
     clearInterval(timer); timer = ads.length > 1 ? setInterval(function () { index = (index + 1) % ads.length; signature = ''; render(); }, Math.max(5, Math.min(60, Number((sp.freeAds || {}).duration) || 8)) * 1000) : null;
   }
   if (!home) return;
