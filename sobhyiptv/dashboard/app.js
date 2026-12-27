@@ -928,7 +928,17 @@
       btn.type='button';btn.className='btn primary';btn.textContent=promo?'عرض الإعلان الآن':'عرض رسالة الشريط الآن';
       note.className='mut';note.textContent='مرة واحدة على الأجهزة المحدّثة المتصلة خلال نحو دقيقة. الحفظ العادي للجدولة فقط.';
       anchor.insertAdjacentElement('afterend',btn);btn.after(note);
+      var target=document.createElement('select');
+      target.setAttribute('aria-label','الجهاز المستهدف');
+      target.add(new Option('اختار جهاز للاختبار أو كل الأجهزة',''));
+      target.add(new Option('كل الأجهزة المتصلة','all'));
+      S.dev.forEach(function(device){target.add(new Option(devName(device)+' · '+device.platform+' #'+shortId(device.id),shortId(device.id)))});
+      btn.before(target);
       btn.onclick=async function(){
+        var to=target.value;
+        if(!to)return toast('اختار الجهاز المستهدف أولا');
+        if(to!=='all'&&S.dev.filter(d=>shortId(d.id)===to).length!==1)return toast('راجع رقم الجهاز');
+        if(to==='all'&&!confirm('عرض الرسالة على كل الأجهزة المتصلة؟'))return;
         var data=readSupport()[kind],msg=(promo?data.text:data.tickerText).trim();
         if(!msg || (promo&&!data.platforms.length))return toast('اكتب الرسالة واختر المنصات للإعلان');
         if(demo)return toast('العرض التجريبي لا يرسل للأجهزة');
@@ -938,10 +948,12 @@
           var val=rec.value||{},stamp=Date.now();
           var action={id:String(stamp)+'-'+Math.random().toString(36).slice(2),at:stamp,text:msg.slice(0,220),duration:promo?data.durationSeconds:30};
           if(promo)Object.assign(action,{platforms:data.platforms,position:data.position,username:data.username,inPlayer:data.inPlayer});
-          var next=Object.assign({},val,{[kind+'Now']:action});
+          var slot=kind+'Now';
+          if(to!=='all'){slot=kind+'Preview';action.target=to;}
+          var next=Object.assign({},val,{[slot]:action});
           var saved=await q(sb.from('settings').update({value:next}).eq('key','support').select('key').single());
           if(!saved)throw Error();
-          sp[kind+'Now']=action;
+          sp[slot]=action;
           note.textContent='اتسجل طلب العرض الساعة '+new Date().toLocaleTimeString('ar-EG')+' لمدة '+action.duration+' ثانية. متوقع خلال دقيقة، وينتهي الطلب بعد دقيقتين. ده مش تأكيد استلام.';
         }catch(e){toast('تعذّر تأكيد الطلب. حدّث الصفحة وراجع الإعدادات');}
         finally{btn.disabled=false;}
