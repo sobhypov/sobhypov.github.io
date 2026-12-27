@@ -188,7 +188,7 @@
     $('#tabs').innerHTML = TABS.map(function (t) {
       var n = t[0] === 'support' && open ? '<span class="n">' + open + '</span>' : '';
       var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
-      return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t[0]] + '</svg><span>' + label + '</span>' + n + '</button>';
+      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',offers:'<small class="nav-group">الإدارة والتواصل</small>',settings:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t[0]] + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
     $$('#tabs button').forEach(function (b) { b.onclick = function () { if(S.tab==='settings' && settingsDirty && b.dataset.t!=='settings'){if(!confirm('فيه إعدادات لم تحفظها. تخرج من الشاشة؟'))return;settingsDirty=false;} S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
   }
@@ -321,18 +321,20 @@
     $$('[data-trial-device]',v).forEach(function(b){b.onclick=function(){detailDevice(sorted[+b.dataset.trialDevice]);};});
   }
   function vOffers(v) {
-    var sp=S.set.support||{},cfg=offerDraft||sp.freeAds||{},draft=(Array.isArray(cfg.slides)?cfg.slides:[]).map(function(x){return Object.assign({},x);});
+    var sp=S.set.support||{},cfg=Object.assign({},offerDraft||sp.freeAds||{}),draft=(Array.isArray(cfg.slides)?cfg.slides:[]).map(function(x){return Object.assign({},x);});
     if(!offerDraft) offerBase=canonical(sp.freeAds||{});
 
-    function dirty(){offerDraft={enabled:cfg.enabled,duration:cfg.duration,slides:draft};}
+    function dirty(){offerDraft=Object.assign({},cfg,{slides:draft});var hint=$('#offer-status',v);if(hint)hint.textContent='تعديلات غير محفوظة';}
+    function options(items,value){return items.map(function(x){return '<option value="'+x[0]+'" '+(value===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('');}
     function draw(){
-      v.innerHTML='<div class="settings-intro"><div><h2 style="margin:0">عروض الاشتراك والسلايد شو</h2><p class="mut" style="margin:5px 0 0">الشرائح تظهر على الرئيسية في النسخة المجانية. الباقات تظهر في شاشة التفعيل والتجديد، وتختفي إعلانات النسخة المجانية بعد تفعيل Pro.</p></div><button class="btn sm" id="offers-save">حفظ العروض</button></div>'+
+      v.innerHTML='<div class="settings-intro"><div><h2 style="margin:0">عروض الاشتراك والسلايد شو</h2><p class="mut" style="margin:5px 0 0">حدد مين يشوف الإعلان على الرئيسية. باقات التجديد تفضل منفصلة عن الإعلانات.</p></div><div class="offer-actions"><small id="offer-status" role="status">'+(offerDraft?'تعديلات غير محفوظة':'')+'</small><button class="btn sm" id="offers-save">حفظ العروض</button></div></div>'+
         '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">✦</span><div><h3>السلايد شو الإعلاني</h3><p class="mut">اكتب جملة أو ارفع صورة. الصورة تتعرض داخل مساحتها الطبيعية من غير تمديد.</p></div></div>'+
-        '<div class="settings-switches"><label><input type="checkbox" id="offers-enabled" '+(cfg.enabled===false?'':'checked')+'> عرض السلايد شو لكل المستخدمين</label></div>'+
-        '<label>مدة كل شريحة بالثواني</label><select id="offers-duration">'+[5,8,10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(cfg.duration||8)===n?'selected':'')+'>'+n+' ثواني</option>';}).join('')+'</select>'+
-        '<div class="list">'+(draft.length?draft.map(function(s,i){return '<div class="item offer-slide" data-offer-slide="'+i+'"><div class="top"><b>الشريحة '+(i+1)+'</b><button class="btn sm bad" data-offer-remove="'+i+'">إزالة</button></div><label>النص أو عنوان الإعلان</label><textarea data-offer-text="'+i+'" maxlength="140" placeholder="مثال: اشترك في باقة الشهر واستمتع بالمشاهدة">'+esc(s.text||'')+'</textarea><label>الصورة (JPG أو PNG أو WebP، حتى 3 ميجابايت)</label><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-offer-file="'+i+'">'+(s.image?'<img class="offer-preview" src="'+esc(s.image)+'" alt="معاينة الشريحة">':'<div class="offer-preview empty">اكتب نصًا أو ارفع صورة</div>')+'</div>';}).join(''):'<div class="card empty">مفيش شرائح مضافة. اكتب إعلانًا أو ارفع صورة من هنا.</div>')+'</div>'+
+        '<div class="settings-switches"><label><input type="checkbox" id="offers-enabled" '+(cfg.enabled===false?'':'checked')+'> تشغيل الإعلانات</label></div><div class="offer-options"><div><label for="offers-audience">مين يشوف الإعلان؟</label><select id="offers-audience">'+options([['free','النسخ المجانية فقط'],['paid','النسخ المدفوعة فقط'],['all','المجانية والمدفوعة']],cfg.audience||'free')+'</select></div><div><label for="offers-platform">منصة العرض</label><select id="offers-platform">'+options([['all','جميع المنصات'],['tv','كل التلفزيونات'],['samsung','Samsung'],['lg','LG'],['mobile','كل تطبيقات الموبايل'],['android','Android'],['ios','iPhone و iPad'],['web','متصفح الويب']],cfg.platform||'all')+'</select></div><div>'+
+        '<label>مدة كل شريحة بالثواني</label><select id="offers-duration">'+[5,8,10,15,20,30].map(function(n){return '<option value="'+n+'" '+(Number(cfg.duration||8)===n?'selected':'')+'>'+n+' ثواني</option>';}).join('')+'</select></div></div>'+
+        '<div class="list offer-grid">'+(draft.length?draft.map(function(s,i){return '<div class="item offer-slide" data-offer-slide="'+i+'"><div class="top"><b>الشريحة '+(i+1)+'</b><button class="btn sm bad" data-offer-remove="'+i+'">إزالة</button></div><label>النص أو عنوان الإعلان</label><textarea data-offer-text="'+i+'" maxlength="140" placeholder="مثال: اشترك في باقة الشهر واستمتع بالمشاهدة">'+esc(s.text||'')+'</textarea><label>الصورة (JPG أو PNG أو WebP، حتى 3 ميجابايت)</label><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-offer-file="'+i+'">'+(s.image?'<img class="offer-preview" src="'+esc(s.image)+'" alt="معاينة الشريحة">':'<div class="offer-preview empty">اكتب نصًا أو ارفع صورة</div>')+'</div>';}).join(''):'<div class="card empty">مفيش شرائح مضافة. اكتب إعلانًا أو ارفع صورة من هنا.</div>')+'</div>'+
         '<div class="row" style="margin-top:12px"><button class="btn" id="offers-add" '+(draft.length>=8?'disabled':'')+'>إضافة شريحة</button><span class="mut">لحد ٨ شرائح</span></div><p class="mut">الصور تُرفع إلى تخزين الإعلانات. صاحب اللوحة فقط يقدر يضيفها أو يديرها؛ المستخدمون يشاهدونها من رابطها.</p></section>';
       $('#offers-add',v).onclick=function(){if(draft.length>=8)return;draft.push({text:'',image:'',path:''});dirty();draw();};
+      ['audience','platform'].forEach(function(k){$('#offers-'+k,v).onchange=function(){cfg[k]=this.value;dirty();};});
       $('#offers-enabled',v).onchange=function(){cfg.enabled=this.checked;dirty();};
       $('#offers-duration',v).onchange=function(){cfg.duration=Number(this.value);dirty();};
       $$('[data-offer-text]',v).forEach(function(el){el.oninput=function(){draft[+el.dataset.offerText].text=el.value;dirty();};});
@@ -354,17 +356,17 @@
       };});
       $('#offers-save',v).onclick=async function(){
         if(offerUploads)return toast('استنى لحد ما رفع الصور يخلص');
-        var freeAds={enabled:$('#offers-enabled',v).checked,duration:Number($('#offers-duration',v).value),
+        var freeAds={audience:$('#offers-audience',v).value,platform:$('#offers-platform',v).value,enabled:$('#offers-enabled',v).checked,duration:Number($('#offers-duration',v).value),
           slides:draft.map(function(s){return {text:String(s.text||'').trim().slice(0,140),image:s.image||'',path:s.path||''};})
           .filter(function(s){return s.text||/^https:\/\//i.test(s.image);})};
         if(demo){S.set.support=Object.assign({},sp,{freeAds:freeAds});offerDraft=null;offerBase=null;toast('اتحفظ في العرض المحلي');draw();return;}
-        var button=this;button.disabled=true;button.textContent='جارٍ الحفظ…';
+        var button=this;button.disabled=true;button.textContent='جارٍ الحفظ…';var fields=$$('input,select,textarea,button:not(#offers-save)',v).filter(function(el){return !el.disabled;});fields.forEach(function(el){el.disabled=true;});
         try{
           await saveSupportPatch({freeAds:freeAds},{freeAds:offerBase});
           offerDraft=null;offerBase=null;toast('تم حفظ العروض وتأكيدها من الخادم');
           await load();
         }catch(e){toast(e.message||'تعذّر حفظ العروض. المسودة ما زالت هنا.');}
-        finally{button.disabled=false;button.textContent='حفظ العروض';}
+        finally{fields.forEach(function(el){el.disabled=false;});button.disabled=false;button.textContent='حفظ العروض';}
       };
     }
     draw();
