@@ -1,0 +1,21 @@
+/* Responsive refinements for the web player */
+:root{--web-gap:clamp(12px,2vw,26px)}
+body{margin:0;min-width:0}
+.cinema-header{box-sizing:border-box}
+main,.cinema-header{min-width:0}
+button,a,input,select{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ff5268;outline-offset:3px}
+img{max-width:100%}
+@media(min-width:1000px){
+ body{max-width:1680px;margin-inline:auto}
+ .cinema-header{padding-inline:clamp(20px,3vw,52px)}
+ main{padding-inline:clamp(20px,3vw,52px)}
+}
+@media(max-width:600px){
+ .cinema-header{gap:8px;padding-inline:10px}
+ .cinema-header .brand-stack{min-width:0}
+ .header-actions{gap:6px}
+ .header-actions button{padding:8px 10px;white-space:nowrap}
+ .gr-mobile-offer-stage{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
