@@ -1,0 +1,6 @@
+#EXTM3U
+#EXTINF:-1 group-title="Playback test",GRINTA Test HLS
+https://sobhypov.github.io/grinta/demo/sample.m3u8
+#EXTINF:-1 group-title="Playback test",GRINTA Test MP4
+https://sobhypov.github.io/grinta/demo/test.mp4
+
