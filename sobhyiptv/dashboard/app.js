@@ -182,13 +182,13 @@
     support: '<path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0112 6a5.4 5.4 0 019.3 6c-2.3 4.6-9.3 9-9.3 9z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
   };
-  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['commerce','الأسعار والتحويل'], ['offers', 'العروض والسلايد شو'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
+  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['revenue','الأرباح والإعلانات'], ['commerce','الأسعار والتحويل'], ['offers', 'العروض والسلايد شو'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
   function renderTabs() {
     var open = S.fb.filter(function (f) { return !f.handled; }).length;
     $('#tabs').innerHTML = TABS.map(function (t) {
       var n = t[0] === 'support' && open ? '<span class="n">' + open + '</span>' : '';
       var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
-      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',offers:'<small class="nav-group">الإدارة والتواصل</small>',settings:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]) + '</svg><span>' + label + '</span>' + n + '</button>';
+      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',offers:'<small class="nav-group">الإدارة والتواصل</small>',settings:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='revenue'?'<path d="M3 3v18h18M6 15l5-5 4 3 6-8"/>':t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]) + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
     $$('#tabs button').forEach(function (b) { b.onclick = function () { if(settingsDirty && b.dataset.t===S.tab)return;if(settingsDirty){if(!confirm('فيه إعدادات لم تحفظها. تخرج من الشاشة؟'))return;settingsDirty=false;} S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
   }
@@ -196,7 +196,7 @@
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ home: vHome, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
+    ({ home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x})}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
   }
 
   // ------------------------------------------------------------ home
@@ -1121,7 +1121,7 @@
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if (!issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
+    setInterval(function () { if (S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   start();
