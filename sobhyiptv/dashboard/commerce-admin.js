@@ -20,6 +20,36 @@ window.GrintaCommerceAdmin=function(v,sp,save){
  section('التحويل البنكي','البيانات المفعّلة متاحة للجمهور. استخدم حساب النشاط فقط. إلغاء التفعيل ثم الحفظ يزيل بيانات البنك. لا تدخل كلمة سر أو بيانات بطاقة.');
  var b=old.bank||{},enabled=field('إظهار التحويل البنكي',b.enabled,'checkbox'),name=field('اسم المستفيد',b.name),bank=field('اسم البنك',b.bank),iban=field('IBAN',b.iban),swift=field('SWIFT / BIC',b.swift),currency=field('عملة الحساب، مثل USD',b.currency);
 
+ var fields=[name,bank,iban,swift,currency],key='grinta.bank.local.v1';
+ var pass=field('عبارة تشفير خاصة بالمسودة فقط · 12 حرفًا على الأقل','','password');
+ pass.autocomplete='new-password';iban.type='password';
+ var hint=e('small','المسودة مشفرة على المتصفح ده فقط. احتفظ بعبارة التشفير. مسح بيانات الموقع يحذف المسودة.');
+ group.append(hint);
+ function action(label,fn){var a=e('button',label);a.type='button';a.className='btn';group.append(a);a.onclick=async function(){
+ a.disabled=true;try{await fn()}catch(error){hint.textContent='تعذر تنفيذ العملية. راجع عبارة التشفير وسماح المتصفح بالتخزين.'}finally{a.disabled=false}
+ }}
+ async function derive(salt){
+ var input=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.value),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:salt},input,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ }
+ action('حفظ خاص على الجهاز',async function(){
+ if(pass.value.length<12||!iban.value.trim()){hint.textContent='أدخل IBAN وعبارة تشفير من 12 حرفًا على الأقل';return}
+ if(localStorage.getItem(key)&&!confirm('استبدال المسودة المشفرة على هذا الجهاز؟'))return;
+ var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ var bytes=new TextEncoder().encode(JSON.stringify(fields.map(x=>x.value)));
+ var data=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await derive(salt),bytes);
+ var record=JSON.stringify([Array.from(salt),Array.from(iv),Array.from(new Uint8Array(data))]);
+ localStorage.setItem(key,record);if(localStorage.getItem(key)!==record)throw Error();
+ pass.value='';hint.textContent='تم حفظ المسودة محليًا دون نشر أو تغيير إعدادات العملاء'
+ });
+ action('استرجاع المسودة',async function(){
+ var a=JSON.parse(localStorage.getItem(key));if(!a){hint.textContent='لا توجد مسودة على هذا المتصفح';return}
+ var plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(a[1])},await derive(new Uint8Array(a[0])),new Uint8Array(a[2]));
+ JSON.parse(new TextDecoder().decode(plain)).forEach((v,i)=>fields[i].value=v);
+ enabled.checked=false;pass.value='';hint.textContent='تم الاسترجاع للمعاينة. النشر يتطلب تفعيل التحويل وتأكيد الحفظ.'
+ });
+ action('كشف أو إخفاء IBAN',function(){iban.type=iban.type==='password'?'text':'password'});
+ action('حذف المسودة',function(){if(confirm('حذف المسودة المحلية؟')){localStorage.removeItem(key);hint.textContent='حُذفت المسودة'}});
  section('إعلانات الويب','يتطلب حسابًا مقبولًا وإعداد موافقة الزائر.');
  var ad=old.ads||{},ads=field('تفعيل AdSense على الويب بعد الموافقة',ad.enabled,'checkbox'),publisher=field('Publisher ID · ca-pub-…',ad.publisher),slot=field('Ad slot ID',ad.slot);
  sec.append(e('p','روابط العمولة تُعرض بإفصاح واضح عند إضافتها.'));
@@ -48,7 +78,9 @@ window.GrintaCommerceAdmin=function(v,sp,save){
   if(ads.checked&&(!/^ca-pub-\d{16}$/.test(publisher.value.trim())||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
   if(links.some(function(x){try{return new URL(x.url).protocol!=='https:'||!x.title.trim()}catch(e){return true}})){status.textContent='راجع روابط العمولة';return}
   var commerce={usd:prices,localCurrency:false,bank:enabled.checked?{enabled:true,name:name.value.trim(),bank:bank.value.trim(),iban:cleanIban,swift:bic,currency:currency.value.trim().toUpperCase()}:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:links};
-  sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});old=commerce;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
+  if(enabled.checked&&!confirm('بيانات التحويل بما فيها الاسم وIBAN ستتاح للعملاء. نشرها الآن؟'))return;
+  if(!enabled.checked&&(b.enabled||fields.some(x=>x.value.trim()))&&!confirm('التحويل مقفول. الحفظ يزيل البيانات العامة ولا يحفظ المسودة. استخدم الحفظ الخاص أولاً لو محتاجها. متابعة؟'))return;
+  sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});old=commerce;b=commerce.bank;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
  v.append(sec);
 };
