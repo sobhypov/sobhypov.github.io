@@ -890,7 +890,7 @@
     var plans=GrintaPlans.types.map(function(t){
       var p=(sp.plans||[]).find(function(x){return x.type===t[0];})||{};
       return '<div class="item" data-plan="'+t[0]+'"><label><input type="checkbox" data-enabled '+(p.enabled?'checked':'')+'> إظهار باقة '+t[1]+'</label>'+
-        '<label>السعر بالجنيه المصري</label><input type="number" min="0" step="0.01" data-price value="'+esc(p.price==null?'':p.price)+'">'+
+        '<label>السعر من قسم الأسعار والتحويل</label><input readonly type="number" min="0" step="0.01" data-price value="'+esc(p.price==null?'':p.price)+'">'+
         '<label>تفاصيل الباقة</label><textarea data-details maxlength="300">'+esc(p.details||'')+'</textarea></div>';
     }).join('');
     v.innerHTML = '<div class="settings-intro"><div><h2 style="margin:0">إعدادات التطبيق</h2><p class="mut" style="margin:5px 0 0">إدارة التواصل والباقات ومظهر التطبيق والبث من أقسام واضحة.</p></div><button class="btn sm" id="settings-refresh">تحديث البيانات</button></div>'+
