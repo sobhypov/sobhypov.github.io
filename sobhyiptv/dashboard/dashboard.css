@@ -1,0 +1,31 @@
+#app{--line:#293549;--panel:#121c2c;--panel2:#1b2a40;--mut:#a9b8cd;--ac2:#62ddc3}
+#app header{background:#0d1625f5;min-height:68px}
+#app .dashboard-brand{display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;font-size:17px}
+#app .dashboard-brand img{width:38px;height:38px}
+#app #view{max-width:1280px;margin:auto;padding:clamp(12px,2.4vw,32px)}
+#app .card,#app .stat{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#152134,#101928);box-shadow:0 6px 22px #03081122;min-width:0}
+#app .stat{border-top:2px solid #39516e}
+#app .stat:hover{border-color:#62ddc3}
+#app nav#tabs{background:#0e1726}
+#tabs button.on,#app .setting-nav [aria-pressed=true]{background:#183938;color:#86f5da;box-shadow:inset -3px 0 #62ddc3}
+#app :focus-visible{outline:2px solid #64ddc4;outline-offset:3px}
+#app input:not([type=checkbox]),#app select,#app textarea{background:#0b1422;border-color:#35455e;min-width:0;max-width:100%;border-radius:11px}
+#app input[type=checkbox]{width:20px;height:20px;accent-color:#36bca5}
+#app .setting-nav{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.setting-nav button{background:#152236;color:#c5d3e8;border:1px solid #314058;padding:10px 18px;border-radius:12px;font:inherit;cursor:pointer}
+#app .settings-card[hidden]{display:none!important}
+.settings-grid[data-section="3"]{grid-template-columns:1fr}
+.commerce{padding:clamp(14px,2vw,28px)}
+.commerce h3{font-size:22px;margin:0}
+.commerce small,.commerce p{color:#b7c5d9;line-height:1.8}
+.commerce fieldset{margin:22px 0;padding:18px;min-inline-size:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border:1px solid #32435b;border-radius:15px}
+.commerce legend{font-size:17px;font-weight:700;padding:0 10px;color:#86f5da}
+.commerce fieldset small,.commerce label:has(input[type=checkbox]){grid-column:1/-1}
+.commerce label{display:grid;gap:7px;min-width:0;color:#e0ebf8;margin:0}
+.commerce label:has(input[type=checkbox]){display:flex;align-items:center}
+.commerce button{border-radius:11px;padding:10px 16px;margin:4px;background:#283953;color:white;border:none;font:inherit;cursor:pointer}
+.commerce button.pri{background:#79e1c7;color:#071c19;font-weight:800}
+.commerce [role=status]{color:#ffda83}
+@media(min-width:900px){#app nav#tabs{padding-top:24px;gap:3px}#app .nav-group{padding-top:16px;color:#849ab7}#app nav#tabs button{padding:10px 12px}}
+@media(max-width:899px){#app nav#tabs{grid-template-columns:repeat(5,minmax(0,1fr));height:auto}#app nav#tabs button{font-size:11px;padding:6px 1px;white-space:normal;line-height:1.35;min-height:56px}body{padding-bottom:calc(152px + env(safe-area-inset-bottom))}#app #hdr-sub{display:none}.setting-nav button{flex:1 1 42%;font-size:13px;padding:10px 4px}}
+@media(max-width:600px){.commerce fieldset{grid-template-columns:1fr;padding:12px}.commerce .item{flex-wrap:wrap}#app .dashboard-brand{font-size:14px}}

@@ -151,7 +151,7 @@
       if(req!==revision)return;
       S.installs=r[7]; S.stats = r[0]; S.lic = r[1]; S.dev = r[2]; S.fb = r[3]; S.msg = r[4]; S.ads = r[5];
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
-      if((offerDraft && S.tab==='offers') || (settingsDirty && S.tab==='settings'))return;
+      if((offerDraft && S.tab==='offers') || settingsDirty)return;
       render();
       notifySupport();
     }).catch(err);
@@ -182,21 +182,21 @@
     support: '<path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0112 6a5.4 5.4 0 019.3 6c-2.3 4.6-9.3 9-9.3 9z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
   };
-  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['offers', 'العروض والسلايد شو'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
+  var TABS = [['home', 'الرئيسية'], ['codes', 'اشتراكات مدفوعة'], ['trials', 'اشتراكات مجانية'], ['commerce','الأسعار والتحويل'], ['offers', 'العروض والسلايد شو'], ['tvs', 'الأجهزة'], ['msgs', 'الرسايل والإعلانات'], ['support', 'الدعم الفني'], ['settings', 'الإعدادات']];
   function renderTabs() {
     var open = S.fb.filter(function (f) { return !f.handled; }).length;
     $('#tabs').innerHTML = TABS.map(function (t) {
       var n = t[0] === 'support' && open ? '<span class="n">' + open + '</span>' : '';
       var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
-      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',offers:'<small class="nav-group">الإدارة والتواصل</small>',settings:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t[0]] + '</svg><span>' + label + '</span>' + n + '</button>';
+      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',offers:'<small class="nav-group">الإدارة والتواصل</small>',settings:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]) + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
-    $$('#tabs button').forEach(function (b) { b.onclick = function () { if(S.tab==='settings' && settingsDirty && b.dataset.t!=='settings'){if(!confirm('فيه إعدادات لم تحفظها. تخرج من الشاشة؟'))return;settingsDirty=false;} S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
+    $$('#tabs button').forEach(function (b) { b.onclick = function () { if(settingsDirty && b.dataset.t===S.tab)return;if(settingsDirty){if(!confirm('فيه إعدادات لم تحفظها. تخرج من الشاشة؟'))return;settingsDirty=false;} S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
   }
   function render() {
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ home: vHome, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, settings: vSettings })[S.tab](v);
+    ({ home: vHome, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
   }
 
   // ------------------------------------------------------------ home
@@ -873,6 +873,15 @@
   }
 
   // ------------------------------------------------------------ settings
+
+  function vCommerce(v){
+    v.replaceChildren();
+    GrintaCommerceAdmin(v,S.set.support||{},async function(patch,expected){
+      if(demo)throw Error('المعاينة المحلية لا تغيّر بيانات العملاء');
+      await saveSupportPatch(patch,expected);settingsDirty=false;
+    });
+    v.oninput=function(){if(S.tab==='commerce')settingsDirty=true};
+  }
   function vSettings(v) {
     var sp = S.set.support || {}, lt = S.set.lock_text || '', prm = sp.promotion || {}, trial = sp.freeTrial || {};
     if(!trial.policyRevision)trial={policyRevision:1,scope:'platform',enabled:true,days:3,platforms:['tizen','android','ios','web']};
@@ -923,6 +932,18 @@
       '<div class="row" style="justify-content:space-between"><span>صفحة خطوات التثبيت للعملاء</span><span class="row"><button class="btn sm" data-copy="' + esc(installUrl()) + '">انسخ اللينك</button><a class="btn sm" target="_blank" href="' + esc(installUrl()) + '">افتحها</a></span></div>' +
       '</div><div class="row settings-account"><span class="mut ltr" id="s-me"></span><button class="btn bad" id="s-out">خروج</button></div>' +
       '<p class="mut" style="font-size:13px">علشان تثبّت اللوحة على الموبايل زي التطبيق: افتحها من Safari أو Chrome، وبعدين Share أو القايمة، واختار Add to Home Screen.</p></section></div>';
+
+    var grid=v.querySelector('.settings-grid'),cards=Array.from(grid.querySelectorAll(':scope > .settings-card'));
+    var tabs=document.createElement('div');tabs.className='setting-nav';grid.before(tabs);
+    var groups=[['التواصل',[0,4]],['البث والإعلانات',[1,2]],['التجربة والباقات',[3,5]],['الحساب',[6]]];
+    function selectGroup(idx){
+      cards.forEach(function(card,i){card.hidden=groups[idx][1].indexOf(i)<0});
+      Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',i===idx?'true':'false')});
+      grid.dataset.section=idx;
+    }
+    groups.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.onclick=function(){selectGroup(i);sessionStorage.setItem('settings-section',String(i))};tabs.append(b)});
+    selectGroup(Math.min(3,Math.max(0,Number(sessionStorage.getItem('settings-section'))||0)));
+    var apply=document.createElement('button');apply.className='btn pri';apply.textContent='حفظ إعدادات البث';apply.onclick=function(){document.getElementById('s-save').click()};cards[1].append(apply);
     if(!demo)sb.auth.getUser().then(function (r) { if (r.data && r.data.user) $('#s-me').textContent = r.data.user.email; });
     $$('[data-copy]', v).forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
     function readPlans(){
