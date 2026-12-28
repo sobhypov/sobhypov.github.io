@@ -9,7 +9,7 @@ window.GrintaCommerceAdmin=function(v,sp,save){
  section('الأسعار بالدولار','اترك السعر فارغًا لطلب التواصل مع الدعم. لا تتغير مدة الباقة.');
  function field(label,value,type){var l=e('label',label),n=e('input');n.type=type||'text';if(type==='checkbox')n.checked=!!value;else n.value=value||'';l.append(n);group.append(l);return n}
  var usd={};['week','month','year','lifetime'].forEach(function(k,i){usd[k]=field('سعر الدولار · '+['أسبوع','شهر','سنة','مدى الحياة'][i],(old.usd||{})[k],'number');usd[k].min='0';usd[k].step='0.01'});
- var local=field('عرض السعر التقديري بالعملة المحلية',old.localCurrency,'checkbox');
+ group.append(e('small','تظهر أسعار مصر بالجنيه تلقائيًا، وباقي الدول بالدولار.'));
 
  section('التحويل البنكي','البيانات المفعّلة متاحة للجمهور. استخدم حساب النشاط فقط. إلغاء التفعيل ثم الحفظ يزيل بيانات البنك. لا تدخل كلمة سر أو بيانات بطاقة.');
  var b=old.bank||{},enabled=field('إظهار التحويل البنكي',b.enabled,'checkbox'),name=field('اسم المستفيد',b.name),bank=field('اسم البنك',b.bank),iban=field('IBAN',b.iban),swift=field('SWIFT / BIC',b.swift),currency=field('عملة الحساب، مثل USD',b.currency);
@@ -34,7 +34,7 @@ window.GrintaCommerceAdmin=function(v,sp,save){
   if(enabled.checked&&(!validIban(cleanIban)||!/^[a-z]{3}$/i.test(currency.value.trim())||!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)||!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(cleanIban)||!name.value.trim()||!bank.value.trim()||!currency.value.trim()||!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(bic))){status.textContent='راجع بيانات البنك وIBAN وSWIFT';return}
   if(ads.checked&&(!/^ca-pub-\d{16}$/.test(publisher.value.trim())||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
   if(links.some(function(x){try{return new URL(x.url).protocol!=='https:'||!x.title.trim()}catch(e){return true}})){status.textContent='راجع روابط العمولة';return}
-  var commerce={usd:prices,localCurrency:local.checked,bank:enabled.checked?{enabled:true,name:name.value.trim(),bank:bank.value.trim(),iban:cleanIban,swift:bic,currency:currency.value.trim().toUpperCase()}:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:links};
+  var commerce={usd:prices,localCurrency:false,bank:enabled.checked?{enabled:true,name:name.value.trim(),bank:bank.value.trim(),iban:cleanIban,swift:bic,currency:currency.value.trim().toUpperCase()}:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:links};
   sec.inert=true;btn.disabled=true;try{await save({commerce:commerce},{commerce:JSON.stringify(old)});old=commerce;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
  v.append(sec);
