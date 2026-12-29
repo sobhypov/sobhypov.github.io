@@ -111,7 +111,13 @@
   function installUrl() { return siteBase() + 'install/'; }
 
   function err(e) { console.error(e); toast('حصلت مشكلة: ' + ((e && (e.message || e.error_description)) || e)); }
-  function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function q(p) { return p.then(function (r) { if (r.error) throw r.error;
+    if(p && ['POST','PATCH','DELETE','PUT'].includes(p.method) && p.url){
+      var endpoint=String(p.url.pathname||'').split('/').pop();
+      var actions={licenses:'اشتراكات',devices:'أجهزة',ads:'إعلانات',messages:'رسائل',feedback:'دعم',admin_create_license:'إنشاء اشتراك',admin_extend:'تمديد اشتراك',admin_patch_support:'إعدادات الدعم',settings:'الإعدادات'};
+      if(Object.prototype.hasOwnProperty.call(actions,endpoint))noteOperation('استجابة الخادم · '+actions[endpoint]);
+    }
+    return r.data; }); }
   // Merge only the edited fields into the latest settings. Verify that RLS allowed
   // exactly one update and detect concurrent edits instead of reporting false success.
   function canonical(x) {
@@ -134,7 +140,38 @@
 
   // ------------------------------------------------------------ data
   var revision=0;
+  var syncTime=0, syncDelay=0, failedLoads=0;
+  var operations=[],clientErrors=0;
+  function noteOperation(action){
+    operations.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+action);
+    operations.length=Math.min(20,operations.length);
+    var log=document.getElementById('ops-log');
+    if(log) log.textContent=operations.join('\n');
+  }
+  function dashboardError(){
+    clientErrors++;
+    noteOperation('خطأ في واجهة الإدارة');
+    var count=document.getElementById('ops-errors');
+    if(count)count.textContent=clientErrors;
+  }
+  window.addEventListener('error',dashboardError);
+  window.addEventListener('unhandledrejection',dashboardError);
+  function healthCards(){
+    var group=S.dev.filter(function(d){return d.trial_until && isFinite(Date.parse(d.trial_until));});
+    var linked=group.filter(function(d){return !!d.license_id;}).length;
+    var due=group.filter(function(d){return trialState(d)==='active' && trialDaysLeft(d)<=3;}).length;
+    return '<section class="card"><h3>متابعة التجربة</h3><div class="stats">'+
+      stat(group.length,'أجهزة لها تاريخ تجربة')+stat(due,'تنتهي خلال ٣ أيام')+
+      stat(linked,'مرتبطة بترخيص')+stat(group.length?Math.round(100*linked/group.length)+'%':'—','نسبة الربط')+
+      '</div><p class="mut">من أحدث الأجهزة المحمّلة فقط. ربط الترخيص لا يؤكد تحصيل المبلغ.</p>'+
+      (syncTime?'<p class="mut">آخر تحديث '+new Date(syncTime).toLocaleTimeString('ar-EG')+' · '+syncDelay+' مللي ثانية'+(syncDelay>4000?' · استجابة بطيئة':'')+'</p>':'')+
+      '<details><summary style="cursor:pointer">حالة اللوحة وسجل الجلسة</summary>'+
+      '<p>أخطاء الواجهة <b id="ops-errors">'+clientErrors+'</b></p>'+
+      '<p class="mut">آخر ٢٠ عملية رصد في المتصفح الحالي فقط. لا يشمل بيانات العملاء.</p>'+
+      '<div id="ops-log" style="white-space:pre-line;line-height:1.9">'+esc(operations.join('\n'))+'</div></details></section>';
+  }
   function load() {
+    var started=Date.now();
     var req=++revision;
     if(demo){render();notifySupport();return Promise.resolve();}
     return Promise.all([
@@ -149,12 +186,16 @@
       q(sb.from('grinta_installs').select('*')).catch(function(){return null;})
     ]).then(function (r) {
       if(req!==revision)return;
+      syncTime=Date.now(); syncDelay=syncTime-started; failedLoads=0;
+      if(syncDelay>4000)noteOperation('استجابة بطيئة');
+      else if(!operations.length)noteOperation('تم تحميل البيانات');
       S.installs=r[7]; S.stats = r[0]; S.lic = r[1]; S.dev = r[2]; S.fb = r[3]; S.msg = r[4]; S.ads = r[5];
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
       if((offerDraft && S.tab==='offers') || settingsDirty)return;
       render();
       notifySupport();
-    }).catch(err);
+      return true;
+    }).catch(function(){if(req===revision){failedLoads++;noteOperation('فشل تحديث البيانات');toast('تعذر التحديث. البيانات المعروضة قديمة'+(failedLoads>=3?' · تحقق من الاتصال':''));}return false;});
   }
   function notifySupport() {
     if(document.hidden || $('.sheet'))return;
@@ -212,7 +253,7 @@
     }
     var max = Math.max.apply(null, days.map(function (x) { return x.m; }).concat([1]));
     v.innerHTML =
-      '<div class="stats">' + homeStatCards(s) + '</div>' +
+      '<div class="stats">' + homeStatCards(s) + '</div>' + healthCards() +
       installSummary() +
       '<h2>ساعات المشاهدة آخر 14 يوم</h2><div class="card"><div class="bars">' +
       days.map(function (x) {
@@ -1126,7 +1167,7 @@
       });
     };
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
-    $('#refresh').onclick = function () { load().then(function () { toast('اتحدّثت'); }); };
+    $('#refresh').onclick = function () { load().then(function (ok) { if(ok)toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
     setInterval(function () { if (S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
