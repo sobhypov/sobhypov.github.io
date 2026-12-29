@@ -479,6 +479,20 @@
 
   // ------------------------------------------------------------ codes
   var draft = { plan: 'month', days: 30, feats: {} };
+  function referralReport(){
+    var tags=new Map();
+    S.lic.forEach(function(l){
+      var m=String(l.note||'').match(/(?:^|\s)\[REF:([A-Z0-9_-]{3,24})\](?:\s|$)/);
+      if(!m)return;
+      var row=tags.get(m[1])||{total:0,active:0};
+      row.total++;
+      if(licState(l)==='active')row.active++;
+      tags.set(m[1],row);
+    });
+    var items=Array.from(tags.entries()).sort(function(a,b){return b[1].active-a[1].active||b[1].total-a[1].total;});
+    return '<details class="card"><summary style="cursor:pointer">تقارير الإحالات · '+items.length+'</summary><p class="mut">حسب الأكواد المحمّلة. اضغط على رمز لعرض الأكواد المرتبطة به. المكافآت يدوية بعد مراجعة التحصيل.</p>'+
+      (items.map(function(e){return '<button class="btn sm" style="white-space:normal;overflow-wrap:anywhere;margin:4px" data-referral="'+e[0]+'"><bdi>'+esc(e[0])+'</bdi> · '+e[1].active+' نشط من '+e[1].total+'</button>';}).join('')||'<p>أضف رمز إحالة عند إصدار أول كود.</p>')+'</details>';
+  }
   function vCodes(v) {
     var list = S.lic.filter(function (l) {
       if (!S.q) return true;
@@ -493,13 +507,14 @@
       '<p class="mut" id="c-plan-price" style="margin:7px 0">السعر المسجل للباقة</p>' +
       '<div id="c-days-wrap" class="' + (draft.plan === 'custom' ? '' : 'hidden') + '"><label>عدد الأيام</label><input id="c-days" type="number" min="1" value="' + draft.days + '" inputmode="numeric"></div>' +
       '<div class="grid2"><div><label>عدد التليفزيونات على الكود</label><input id="c-max" type="number" min="1" value="1" inputmode="numeric"></div><div><label>ملاحظة (مبلغ التحويل مثلاً)</label><input id="c-note"></div></div>' +
+      '<label for="c-referral">رمز الإحالة (اختياري)</label><input id="c-referral" class="ltr" maxlength="24" placeholder="TEAM01" autocomplete="off"><p class="mut">رمز مستقل للمسوّق أو العميل. تجنّب بيانات التواصل وأكواد التفعيل.</p>' +
       '<details><summary>مراجعة طلب InstaPay</summary><label>مرجع الطلب من واتساب</label><input class="ltr" id="c-reference" placeholder="GR-XXXXXXXXXX" maxlength="13"><label><input type="checkbox" id="c-received"> راجعت وصول المبلغ في حسابي وطابقته مع الباقة والعميل</label></details>' +
       '<label>العميل يشوف إيه من البرنامج</label><div class="feats">' + featBoxes(draft.feats, 'cf') + '</div>' +
       '<label>عدد الأكواد بنفس الإعدادات (١ إلى ٢٠)</label><input type="number" min="1" max="20" id="c-count" value="1">' +
       '<div class="row"><button class="btn sm" data-days="1">يوم واحد</button><button class="btn sm" data-days="7">أسبوع</button></div>' +
       '<button class="btn pri" id="c-go" style="width:100%;margin-top:14px">طلّع الكود</button>' +
       '<div id="c-out"></div></div>' +
-      '<h2>كل الأكواد (' + S.lic.length + ')</h2>' +
+      referralReport() + '<h2>كل الأكواد (' + S.lic.length + ')</h2>' +
       '<input class="search" id="c-q" placeholder="دوّر باسم العميل أو الموبايل أو الكود" value="' + esc(S.q) + '">' +
       (list.length ? '<div class="list">' + list.map(licItem).join('') + '</div>' : '<div class="card empty">لسه مفيش أكواد</div>');
     $$('#c-plan button', v).forEach(function (b) {
@@ -512,6 +527,7 @@
       $('#c-days').value=b.dataset.days;
       draft.days=Number(b.dataset.days);
     };});
+    $$('[data-referral]',v).forEach(function(el){el.onclick=function(){S.q='[REF:'+el.dataset.referral+']';vCodes(v);$('#c-q').scrollIntoView({block:'center'});};});
     $('#c-go').onclick = createCode;
     bindLic(v);
   }
@@ -533,6 +549,9 @@
     if (issuing) return;
     var count = Number($('#c-count').value);
     if (!Number.isInteger(count) || count < 1 || count > 20) return toast('اكتب عدد من 1 إلى 20');
+    var referral=$('#c-referral').value.trim().toUpperCase();
+    if(referral && (!/^[A-Z][A-Z0-9_-]{2,23}$/.test(referral)||S.lic.some(function(l){return String(l.code||'').toUpperCase()===referral;})))return toast('اختار رمز إحالة مستقل يبدأ بحرف إنجليزي من ٣ إلى ٢٤ خانة');
+    if(/\[REF:/i.test($('#c-note').value))return toast('استخدم خانة الإحالة المخصصة');
     var ref=$('#c-reference').value.trim().toUpperCase();
     if(ref){
       if(!/^GR-[A-F0-9]{10}$/.test(ref))return toast('راجع مرجع الطلب في رسالة واتساب');
@@ -548,7 +567,7 @@
     if (draft.plan === 'custom') draft.days = days;
     var params = {
       p_plan: draft.plan, p_days: days, p_customer: name || null, p_phone: phone || null,
-      p_note: ((ref?ref+' ':'')+$('#c-note').value.trim()).trim() || null, p_features: readFeats('cf'), p_max_devices: parseInt($('#c-max').value, 10) || 1
+      p_note: ((ref?ref+' ':'')+(referral?'[REF:'+referral+'] ':'')+$('#c-note').value.trim()).trim() || null, p_features: readFeats('cf'), p_max_devices: parseInt($('#c-max').value, 10) || 1
     };
     if(demo){
       for(var i=0;i<count;i++)S.lic.unshift({id:'demo-'+Date.now()+'-'+i,code:'DEMO-'+(S.lic.length+i+1),
@@ -1169,7 +1188,7 @@
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { load().then(function (ok) { if(ok)toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if (S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
+    setInterval(function () { if (S.tab!=='revenue' && !(S.tab==='codes' && $('#c-referral') && $('#c-referral').value) && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   start();

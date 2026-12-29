@@ -7,7 +7,7 @@ window.GrintaRevenue=async function(v,db,s,dirty){
  v.innerHTML=`<section class="rev"><div class="revtop"><div><small>GRINTA · 3.1.2</small><h2>الأرباح والإعلانات</h2></div><button class="btn" id="revnew">＋ تسجيل إيراد</button></div>
  <p class="mut">سجل يدوي من تقاريرك. المبالغ المحصّلة قبل المصروفات، ولا تُحتسب الأكواد المفعلة كمدفوعات.</p>
  <nav class="revbar" aria-label="تقارير خارجية"><strong>تقارير المنصات · بدون مزامنة تلقائية</strong><a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://affiliate-program.amazon.eg/home">Amazon Egypt ↗</a><a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://www.google.com/adsense/">AdSense ↗</a><a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://admob.google.com/">AdMob ↗</a></nav><div class="revbar"><label>الشهر <input type="month" id="revmonth"></label><label>المصدر <select id="revsource"><option value="">كل المصادر</option></select></label><button class="btn sm" id="revcsv">تصدير CSV</button></div>
- <div class="revgrid" id="revsums"></div><p role="status" id="revstatus"></p>
+ <div class="revgrid" id="revsums"></div><div id="revbreakdown" class="revgrid"></div><p role="status" id="revstatus"></p>
  <form hidden class="card" id="revform"><h3>إيراد جديد</h3><div class="revbar"><label>المصدر<select name="source"></select></label><label>مرجع العملية<input name="reference" required maxlength="80" placeholder="مرجع فريد دون بيانات عميل"></label><label>المبلغ<input name="amount" required type="number" min="0.01" max="9999999999.99" step="0.01"></label><label>العملة<select name="currency"><option>EGP</option><option>USD</option></select></label><label>التاريخ<input required type="date" name="booked"></label><label>الحالة<select name="state"><option value="pending">معلّق</option><option value="paid">محصّل</option></select></label></div><button class="btn" type="submit">حفظ الإيراد</button> <button class="btn sm" type="button" id="revclose">إلغاء</button></form>
  <div class="revgrid"><article class="card"><h3>حملات الصفحة الرئيسية</h3><p id="revcamp"></p><button class="btn sm" id="revads">إدارة العروض</button></article><article class="card"><h3>الروابط والعمولات</h3><p>استخدم روابط الشريك المعتمدة مع إفصاح واضح. عمولات أمازون تُسجّل من تقرير الشريك فقط.</p><button class="btn sm" id="revpay">الأسعار والتحويل</button></article></div>
  <article class="card"><h3>تقارير المنصات</h3>
@@ -36,6 +36,15 @@ window.GrintaRevenue=async function(v,db,s,dirty){
    for(let [tag,label] of [['small',c==='EGP'?'المحصّل بالجنيه':'المحصّل بالدولار'],['strong',total('paid')],['span','قيد التحصيل · '+total('pending')]]){let el=document.createElement(tag);el.textContent=label;a.append(el)}
    q('sums').append(a)
   }
+  const breakdown=q('breakdown');breakdown.replaceChildren();
+  for(const key of Object.keys(sources)){
+    const parts=[];
+    for(const c of ['EGP','USD']){
+      const cents=rows.filter(r=>r.source===key&&r.currency===c&&r.state==='paid').reduce((a,r)=>a+Math.round(Number(r.amount)*100),0);
+      if(cents)parts.push(money(cents,c));
+    }
+    if(parts.length){const a=document.createElement('article');a.className='card';a.textContent=sources[key]+' · محصّل '+parts.join(' / ');breakdown.append(a)}
+  }
   if(!rows.length)q('rows').textContent='مفيش عمليات مسجلة للفترة دي.';
   for(let r of rows){
    let line=document.createElement('div');line.className='revline';
@@ -47,7 +56,7 @@ window.GrintaRevenue=async function(v,db,s,dirty){
   }
  }
  async function refresh(msg=''){
-  let token=++seq;rows=[];q('sums').replaceChildren();q('rows').replaceChildren();q('csv').disabled=true;
+  let token=++seq;rows=[];q('breakdown').replaceChildren();q('sums').replaceChildren();q('rows').replaceChildren();q('csv').disabled=true;
   if(!db||!month.value){status.textContent=db?'اختار الشهر':'المعاينة بدون اتصال بسجل الإيرادات';return}
   let start=month.value+'-01',end=new Date(start+'T00:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);status.textContent='تحميل السجل…';
   try{let all=[];for(let offset=0;;offset+=500){
