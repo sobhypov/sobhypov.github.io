@@ -36,4 +36,23 @@
 .price-table input{width:100%;font-size:17px;text-align:center;font-variant-numeric:tabular-nums}
 .price-table strong small{display:block;font-weight:400}
 @media(max-width:500px){.commerce fieldset.price-table{gap:7px;padding:9px}.price-table b,.price-table strong{font-size:12px}.price-table input{padding:10px 3px;font-size:16px}}
-.offer-options .audience-options{grid-column:1/-1;min-width:0}#audience-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}#audience-group button{cursor:pointer;min-height:48px;border:1px solid #485168;border-radius:12px;background:#161d2c;color:#e5e9f4;font:inherit;padding:8px 4px}#audience-group [aria-pressed=true]{background:#183e3f;color:#a4ffea;border-color:#52dfbe;font-weight:700}#audience-group [aria-pressed=true]:before{content:"✓ ";}#audience-group button:focus-visible{outline:3px solid #ffcc58;outline-offset:2px}.audience-summary{color:#b7d6df;line-height:1.7;font-size:14px;margin:14px 0}@media(max-width:460px){#audience-group button{font-size:13px}}
+
+#app nav#tabs .more-nav{display:none}
+#view details>summary{cursor:pointer;padding-block:8px;font-weight:700}
+#view details[open]>.btn{margin:6px}
+#view .commerce [role=status]{color:#ffd985}
+#view .commerce input[autocomplete=new-password]{margin-bottom:12px}
+#view .commerce [hidden],#view .rev [hidden]{display:none!important}
+#view .revline{overflow-wrap:anywhere}
+#view .revbar select{max-width:100%}
+.spot-form [data-preview]{width:100%;box-shadow:inset 0 0 0 2px #587389}
+@media(max-width:899px){
+ #app nav#tabs{max-height:65dvh;overflow-y:auto;align-items:stretch;box-shadow:0 -10px 24px #06102044}
+ #app nav#tabs .more-nav{display:flex;justify-content:center;color:#85f1d6}
+ #app nav#tabs:not(.expanded) button[data-t]:not([data-t=home]):not([data-t=clients]):not([data-t=revenue]):not([data-t=campaigns]){display:none}
+ #app nav#tabs.expanded{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+ #app nav#tabs.expanded button{background-color:#17253a;border-radius:12px}
+ #app nav#tabs.expanded button.on{background:#15413d}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ #app #view{padding-bottom:16px}
+}
