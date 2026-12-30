@@ -187,21 +187,28 @@
   window.addEventListener('unhandledrejection',()=>fault('عملية غير مكتملة'));
   function fault(label){faults.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+label);faults.length=Math.min(20,faults.length)}
   var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','الأرباح'],['commerce','الأسعار والبنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الفني'],['msgs','الرسائل والشريط'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات']];
-  function jump(key){$('#tabs [data-t="'+key+'"]').click()}
+  const sections=[
+ ['الرئيسية','home'],['العملاء','clients','tvs','support','msgs'],['أكواد التفعيل','codes','trials'],['المدفوعات','revenue','commerce'],['الإعدادات','settings','campaigns','offers','marketing','monitor','security']];
+function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
+function jump(key){$('#tabs [data-t="'+key+'"]').click()}
+  function soon(l){let days=daysLeft(l);return licState(l)==='active'&&days!==null&&days>=0&&days<=3}
   function clients(v){
     v.innerHTML='<article class="card"><h2>ملفات العملاء</h2><input type="search" placeholder="الاسم أو الهاتف أو رقم الجهاز"><p>التجميع حسب رقم التواصل المسجل. افتح الاشتراك أو الجهاز لعرض التفاصيل.</p></article><section class="list"></section>';
     const groups=new Map(),byId=new Map();
     for(const l of S.lic){
-      const k=(l.customer_phone||'').replace(/D/g,'')||l.id;
+      const k=(l.customer_phone||'').replace(/\D/g,'')||l.id;
       if(!groups.has(k))groups.set(k,{plans:[],devices:[]});
       groups.get(k).plans.push(l);byId.set(l.id,groups.get(k));
     }
     for(const d of S.dev){const g=byId.get(d.license_id);if(g)g.devices.push(d);else groups.set(d.id,{plans:[],devices:[d]})}
+    const filter=document.createElement('select');filter.setAttribute('aria-label','فلتر العملاء');filter.innerHTML='<option value="">كل العملاء</option><option value="active">اشتراك نشط</option><option value="soon">ينتهي خلال ٣ أيام</option><option value="expired">منتهي</option><option value="online">متصل الآن</option><option value="trial">تجربة نشطة</option>';
+    $('input',v).placeholder='اسم أو هاتف أو كود أو رقم جهاز أو منصة';$('input',v).after(filter);
     const draw=()=>{
-      const root=$('section',v),term=$('input',v).value.trim().toLowerCase();root.replaceChildren();
+      const root=$('section',v),term=norm($('input',v).value);root.replaceChildren();
       for(const {plans,devices} of groups.values()){
         const title=plans.map(l=>l.customer_name||shortId(l.id)).join(' · ')||devName(devices[0]);
-        if(![title,...plans.map(l=>l.customer_phone),...devices.map(d=>shortId(d.id)+' '+devName(d))].join(' ').toLowerCase().includes(term))continue;
+        if(![title,...plans.flatMap(l=>[l.customer_phone,l.code]),...devices.flatMap(d=>[shortId(d.id),devName(d),platformName(d.platform),d.model])].some(x=>norm(x).includes(term)))continue;
+        if(filter.value&&!({active:plans.some(l=>licState(l)==='active'),soon:plans.some(soon),expired:plans.some(l=>licState(l)==='expired')||devices.some(d=>trialState(d)==='expired'),online:devices.some(online),trial:devices.some(d=>trialState(d)==='active')})[filter.value])continue;
         const box=document.createElement('details'),head=document.createElement('summary');box.className='card';head.textContent=title+' · '+plans.length+' اشتراك · '+devices.length+' جهاز';box.append(head);
         for(const row of [...plans,...devices]){
           const b=document.createElement('button'),paid=plans.includes(row);b.className='btn sm';
@@ -209,7 +216,8 @@
           b.onclick=()=>paid?detailLicense(row):detailDevice(row);box.append(b)
         }root.append(box)
       }
-    };$('input',v).oninput=draw;draw()
+    if(!root.children.length)root.textContent='مفيش نتائج مطابقة للفلاتر دي';
+    };filter.onchange=draw;$('input',v).oninput=draw;draw()
   }
   function download(name,body,type){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
@@ -253,7 +261,19 @@
       var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
       return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',revenue:'<small class="nav-group">الحسابات</small>',campaigns:'<small class="nav-group">الحملات والتواصل</small>',monitor:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='revenue'?'<path d="M3 3v18h18M6 15l5-5 4 3 6-8"/>':t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]||ICONS[({clients:'tvs',campaigns:'msgs',security:'settings',marketing:'offers',monitor:'home'})[t[0]]]) + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
-    const nav=$('#tabs');nav.classList.remove('expanded');
+    const nav=$('#tabs');
+    const group=sections.find(g=>g.slice(1).includes(S.tab))||sections[0];
+    const icons=['M3 11l9-8 9 8v10h-6v-7H9v7H3z','M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7M18 15q4 0 4 6','M13 14a6 6 0 1 1 2-3L7 19H3v-4l7-7M16 7h.1','M2 5h20v14H2zM2 10h20M6 15h4','M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M9 16v4'];
+    sections.forEach((g,i)=>{let b=nav.querySelector('[data-t='+g[1]+']');b.classList.add('major');b.classList.toggle('on',g===group);b.setAttribute('aria-current',g===group?'page':'false');b.querySelector('span').textContent=g[0];b.querySelector('svg').innerHTML='<path d="'+icons[i]+'"/>';if(i===1&&open){let n=document.createElement('span');n.className='n';n.textContent=open;b.append(n)}nav.append(b)});
+    document.querySelector('#localNav')?.remove();
+    if(group.length>2){
+     const row=document.createElement('div');row.id='localNav';row.setAttribute('dir','rtl');
+     const deep=document.createElement('details');deep.innerHTML='<summary>إعدادات متقدمة</summary>';
+     for(const key of group.slice(1)){const b=document.createElement('button');b.className='btn sm'+(key===S.tab?' pri':'');b.textContent=TABS.find(t=>t[0]===key)[1];b.onclick=()=>jump(key);b.dataset.page=key;
+     if(['monitor','security','marketing'].includes(key)){deep.append(b);if(key===S.tab)deep.open=true}else row.append(b)}
+     if(deep.children.length>1)row.append(deep);$('#view').before(row)
+    }
+    nav.classList.remove('expanded');
     const more=document.createElement('button');more.className='more-nav';more.textContent='••• المزيد';more.setAttribute('aria-expanded','false');
     more.onclick=()=>{let open=nav.classList.toggle('expanded');more.textContent=open?'إغلاق':'••• المزيد';more.setAttribute('aria-expanded',String(open))};
     nav.append(more);
@@ -265,8 +285,13 @@
     var v = $('#view');
     ({ clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
     if(S.tab==='home'){
-      const bar=document.createElement('button');bar.className='btn';bar.textContent='صافي الشهر · دفتر الحركات';bar.onclick=()=>jump('revenue');v.prepend(bar);
-      if(!demo)q(sb.rpc('grinta_this_month')).then(rows=>bar.textContent='صافي الشهر · '+(rows.map(x=>x.currency+' '+x.net).join(' · ')||'لا توجد حركات')).catch(()=>bar.textContent='تعذّر جلب صافي الشهر · افتح السجل')
+      const hero=document.createElement('div');hero.className='brief';v.prepend(hero);
+      function metric(title,num,fn){const b=document.createElement('button');b.innerHTML='<span></span><strong></strong>';b.firstChild.textContent=title;b.lastChild.textContent=num;b.onclick=fn;hero.append(b);return b.lastChild}
+      function showClients(key){jump('clients');let f=$('#view select');if(f){f.value=key;f.dispatchEvent(new Event('change'))}}
+      metric('المشتركون النشطون',new Set(S.lic.filter(l=>licState(l)==='active').map(l=>norm(l.customer_phone)||l.id)).size,()=>showClients('active'));
+      metric('تجديد خلال ٣ أيام',S.lic.filter(soon).length,()=>showClients('soon'));
+      const bar=metric('صافي دخل الشهر',demo?'معاينة':'جارٍ الحساب…',()=>jump('revenue'));
+      if(!demo)q(sb.rpc('grinta_this_month')).then(rows=>bar.textContent=(rows.map(x=>x.currency+' '+x.net).join(' · ')||'لا توجد حركات')).catch(()=>bar.textContent='تعذّر جلب صافي الشهر · افتح السجل')
     }
   }
 
@@ -406,7 +431,7 @@
         '<div class="row" style="margin-top:12px"><button class="btn" id="offers-add" '+(draft.length>=8?'disabled':'')+'>إضافة شريحة</button><span class="mut">لحد ٨ شرائح</span></div><p class="mut">الصور تُرفع إلى تخزين الإعلانات. صاحب اللوحة فقط يقدر يضيفها أو يديرها؛ المستخدمون يشاهدونها من رابطها.</p></section>';
       offerTools(v,draft,dirty,draw);
       $$('[data-social]',v).forEach(function(el){el.oninput=function(){var slide=draft[+el.dataset.slide];slide.social=slide.social||{};slide.social[el.dataset.social]=el.value.trim();dirty();};});
-      $$('[data-video-remove]',v).forEach(function(el){el.onclick=function(){var slide=draft[+el.dataset.videoRemove];slide.video='';slide.videoPath='';dirty();draw();};});
+      $$('[data-video-remove]',v).forEach(function(el){el.onclick=function(){if(!confirm('إزالة الفيديو من الشريحة؟'))return;var slide=draft[+el.dataset.videoRemove];slide.video='';slide.videoPath='';dirty();draw();};});
       $$('[data-video-file]',v).forEach(function(el){el.onchange=async function(){
        var f=el.files[0],slide=draft[+el.dataset.videoFile];if(!f)return;
        if(!/^video\/(mp4|webm)$/.test(f.type)||f.size>10*1024*1024)return toast('اختار فيديو MP4 أو WebM حتى 10 ميجابايت');
@@ -419,10 +444,10 @@
       };});
       $('#offers-add',v).onclick=function(){if(draft.length>=8)return;draft.push({text:'',image:'',path:''});dirty();draw();};
       ['audience','platform'].forEach(function(k){$('#offers-'+k,v).onchange=function(){cfg[k]=this.value;dirty();};});
-      $('#offers-enabled',v).onchange=function(){cfg.enabled=this.checked;dirty();};
+      $('#offers-enabled',v).onchange=function(){if(!this.checked&&!confirm('إيقاف إعلانات الصفحة الرئيسية؟')){this.checked=true;return}cfg.enabled=this.checked;dirty();};
       $('#offers-duration',v).onchange=function(){cfg.duration=Number(this.value);dirty();};
       $$('[data-offer-text]',v).forEach(function(el){el.oninput=function(){draft[+el.dataset.offerText].text=el.value;dirty();};});
-      $$('[data-offer-remove]',v).forEach(function(b){b.onclick=function(){draft.splice(+b.dataset.offerRemove,1);dirty();draw();};});
+      $$('[data-offer-remove]',v).forEach(function(b){b.onclick=function(){if(!confirm('إزالة الشريحة من العرض؟'))return;draft.splice(+b.dataset.offerRemove,1);dirty();draw();};});
       $$('[data-offer-file]',v).forEach(function(input){input.onchange=async function(){
         var f=input.files&&input.files[0],i=+input.dataset.offerFile;if(!f)return;
         if(f.size>3*1024*1024)return toast('الصورة أكبر من ٣ ميجابايت');
@@ -841,9 +866,9 @@
           const begin=start||Date.now(),end=finish||begin+ttl*60000,span=(end-begin)/cap;
           if(span<90000)throw Error();
           const slots=Array.from({length:cap},(_,i)=>({...row,starts_at:new Date(begin+i*span).toISOString(),ends_at:new Date(begin+(i+1)*span).toISOString()}));
-          await q(sb.from('screen_spots').insert(slots).select('id'));
+          const inserted=await q(sb.from('screen_spots').insert(slots).select('id'));if(inserted.length!==slots.length)throw Error('incomplete');
           close();toast((start?'تمت الجدولة':'تم حفظ الإعلان للإرسال')+' · '+ds.length+' جهاز');load();
-        }catch(error){busy=false;Array.from(f).forEach(x=>x.disabled=false);update();status.textContent='تعذّر تأكيد الحفظ. راجع سجل الإعلانات قبل إعادة المحاولة. '+(error.code||'')}
+        }catch(error){busy=false;Array.from(f).forEach(x=>x.disabled=false);update();status.textContent='تعذّر إرسال الإعلان. '+(!navigator.onLine?'راجع الإنترنت.':({'42501':'راجع صلاحية الإدارة.','23514':'راجع الملف ومواعيد العرض.','413':'الملف أكبر من المسموح.','PGRST204':'الخدمة تحتاج تحديثًا.'}[error.code]||'راجع سجل الحملات قبل المحاولة مرة أخرى.'))}
       };
     });
   }
@@ -996,7 +1021,7 @@
     };});
     $$('[data-ad]', v).forEach(function (it) {
       var a = S.ads.find(function (x) { return String(x.id) === it.dataset.ad; });
-      $('[data-tog]', it).onclick = function () { q(sb.from('ads').update({ active: !a.active }).eq('id', a.id)).then(load).catch(err); };
+      $('[data-tog]', it).onclick = function () { if(a.active&&!confirm('إيقاف ظهور الإعلان؟'))return; q(sb.from('ads').update({ active: !a.active }).eq('id', a.id)).then(load).catch(err); };
       $('[data-rm]', it).onclick = function () { if (confirm('تمسح الإعلان؟')) q(sb.from('ads').delete().eq('id', a.id)).then(load).catch(err); };
     });
   }
@@ -1172,7 +1197,7 @@
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
-      '<button class="btn pri" id="plans-save" style="width:100%">حفظ الباقات والإعدادات</button></section>'+
+      '<button class="btn pri" id="plans-save" style="width:100%">حفظ الباقات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">↗</span><div><h3>روابط وحساب اللوحة</h3><p class="mut">روابط التثبيت وإدارة الدخول.</p></div></div><div class="list">' +
       '<div class="row" style="justify-content:space-between"><span>صفحة خطوات التثبيت للعملاء</span><span class="row"><button class="btn sm" data-copy="' + esc(installUrl()) + '">انسخ اللينك</button><a class="btn sm" target="_blank" href="' + esc(installUrl()) + '">افتحها</a></span></div>' +
       '</div><div class="row settings-account"><span class="mut ltr" id="s-me"></span><button class="btn bad" id="s-out">خروج</button></div>' +
@@ -1180,7 +1205,7 @@
 
     var grid=v.querySelector('.settings-grid'),cards=Array.from(grid.querySelectorAll(':scope > .settings-card'));
     var tabs=document.createElement('div');tabs.className='setting-nav';grid.before(tabs);
-    var groups=[['التواصل',[0,4]],['البث والإعلانات',[1,2]],['التجربة والباقات',[3,5]],['الحساب',[6]]];
+    const pendingSections=new Set();function changed(i){pendingSections.add(i);settingsDirty=true}grid.addEventListener('input',e=>{let i=cards.indexOf(e.target.closest('.settings-card'));changed(i===2?1:i)});var groups=[['التواصل',[0,4]],['البث والإعلانات',[1,2]],['التجربة والباقات',[3,5]],['الحساب',[6]]];
     function selectGroup(idx){
       cards.forEach(function(card,i){card.hidden=groups[idx][1].indexOf(i)<0});
       Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',i===idx?'true':'false')});
@@ -1188,7 +1213,17 @@
     }
     groups.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.onclick=function(){selectGroup(i);sessionStorage.setItem('settings-section',String(i))};tabs.append(b)});
     selectGroup(Math.min(3,Math.max(0,Number(sessionStorage.getItem('settings-section'))||0)));
-    var apply=document.createElement('button');apply.className='btn pri';apply.textContent='حفظ إعدادات البث';apply.onclick=function(){document.getElementById('s-save').click()};cards[1].append(apply);
+    var customLogo=(sp.playbackBrand||{}).image||'';
+    const art=document.createElement('div');art.innerHTML='<label>صورة بديلة لشعار البث · حتى ٢ ميجا<input type="file" accept="image/png,image/jpeg,image/webp"></label><img hidden style="max-width:160px;max-height:80px;object-fit:contain" alt="معاينة"><button class="btn sm">استعادة شعار التطبيق</button><p role="status"></p>';
+    const img=art.querySelector('img'),info=art.querySelector('p'),file=art.querySelector('input');
+    function previewArt(){img.hidden=!customLogo;if(customLogo)img.src=customLogo;else img.removeAttribute('src')}
+    previewArt();art.querySelector('button').onclick=()=>{if(!confirm('إزالة الصورة البديلة؟'))return;customLogo='';file.value='';changed(1);previewArt()};
+    file.onchange=async()=>{let f=file.files[0];if(!f)return;
+      if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2097152)return info.textContent='اختار صورة PNG أو JPEG أو WebP حتى ٢ ميجا';
+      apply.disabled=true;try{info.textContent='جارٍ تجهيز الصورة…';let bitmap=await createImageBitmap(f);bitmap.close();
+       if(demo)customLogo=URL.createObjectURL(f);else{let bucket=sb.storage.from('grinta-free-ads'),path='images/'+crypto.randomUUID()+'.'+f.type.split('/')[1];await q(bucket.upload(path,f,{contentType:f.type,upsert:false}));customLogo=bucket.getPublicUrl(path).data.publicUrl}
+       settingsDirty=true;previewArt();info.textContent='جاهزة للمعاينة. اضغط حفظ إعدادات البث للتطبيق.'}catch(e){info.textContent='رفع الصورة فشل. الشعار الحالي محفوظ.'}finally{apply.disabled=false}};
+    var apply=document.createElement('button');apply.className='btn pri';apply.textContent='حفظ إعدادات البث';cards[1].append(art,apply);
     if(!demo)sb.auth.getUser().then(function (r) { if (r.data && r.data.user) $('#s-me').textContent = r.data.user.email; });
     $$('[data-copy]', v).forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
     function readPlans(){
@@ -1196,7 +1231,7 @@
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{policyRevision:1,scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios','web'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{image:customLogo,enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{policyRevision:1,scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios','web'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
     function preview(){
       var s=readSupport(),brand=s.playbackBrand;
       $('.preview-brand').hidden=!brand.enabled;
@@ -1268,22 +1303,25 @@
         finally{btn.disabled=false;}
       };
     });
-    $('#settings-refresh').onclick=function(){load();};
-    $('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
+    $('#settings-refresh').onclick=function(){if(settingsDirty&&!confirm('تجاهل التغييرات غير المحفوظة؟'))return;load();};
+    apply.onclick=$('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport(),policy=support.freeTrial;
-      if(policy.enabled && (!policy.platforms.length || (policy.scope==='play' && policy.platforms.join()!=='android')))return toast('اختار منصة للتجربة. لمصدر Google Play اختار Android وحده.');
-      if(support.plans.some(function(p){return p.enabled&&(p.price===''||!Number.isFinite(Number(p.price))||Number(p.price)<0);}))
+      const keys=this===apply?['playbackBrand','promotion']:this.id==='trial-save'?['freeTrial']:this.id==='plans-save'?['plans']:['name','phone','whatsapp','text','instapay'];
+      if((keys.some(k=>sp[k]?.enabled&&!support[k]?.enabled)||(keys.includes('plans')&&support.plans.some(p=>!p.enabled&&sp.plans?.some(q=>q.type===p.type&&q.enabled))))&&!confirm('تأكيد إيقاف الخدمة المحددة؟'))return;
+      if(keys.includes('freeTrial')&&policy.enabled && (!policy.platforms.length || (policy.scope==='play' && policy.platforms.join()!=='android')))return toast('اختار منصة للتجربة. لمصدر Google Play اختار Android وحده.');
+      if(keys.includes('plans')&&support.plans.some(function(p){return p.enabled&&(p.price===''||!Number.isFinite(Number(p.price))||Number(p.price)<0);}))
         return toast('اكتب سعر صحيح لكل باقة مفعلة');
       var rows = [
         { key: 'support', value: support },
         { key: 'lock_text', value: $('#s-lock').value.trim() }
       ];
       if(demo){rows.forEach(function(r){S.set[r.key]=r.value;});toast('اتحفظ في العرض المحلي');render();return;}
-      var patch={};['name','phone','whatsapp','text','instapay','playbackBrand','promotion','freeTrial','plans'].forEach(function(k){patch[k]=support[k];});
+      var patch={};keys.forEach(function(k){patch[k]=support[k];});
       var btn=this;btn.disabled=true;
       saveSupportPatch(patch).then(function(){
+        if(!keys.includes('name'))return;
         return q(sb.from('settings').update({value:rows[1].value}).eq('key','lock_text').select('key').single());
-      }).then(function(){settingsDirty=false;toast('تم حفظ الإعدادات وتأكيدها');load();})
+      }).then(function(){Object.assign(sp,patch);pendingSections.delete(keys.includes('name')?0:keys.includes('plans')?5:keys.includes('freeTrial')?3:1);settingsDirty=pendingSections.size>0;toast('اتحفظ القسم على الخادم. الأجهزة هتتحدث مع المزامنة.');})
       .catch(function(e){toast(e.message||'تعذّر تأكيد حفظ الإعدادات');}).finally(function(){btn.disabled=false;});
     };
     $('#s-out').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
@@ -1362,7 +1400,7 @@
       });
     };
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
-    $('#refresh').onclick = function () { load().then(function () { toast('اتحدّثت'); }); };
+    $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
     setInterval(function () { if (S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
