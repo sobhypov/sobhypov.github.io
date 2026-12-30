@@ -17,7 +17,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  function price(label,value){var n=e('input');n.type='number';n.dir='ltr';n.setAttribute('aria-label',label+' · '+pair[1]);n.min='0.01';n.step='0.01';n.placeholder='—';n.inputMode='decimal';n.value=value==null?'':value;group.append(n);return n}
  egp[k]=price('سعر الجنيه',p.price);usd[k]=price('سعر الدولار',(old.usd||{})[k]);
  });
- bankPanel(v,db,validIban,dirty);
+
  section('إعلانات الويب','يتطلب حسابًا مقبولًا وإعداد موافقة الزائر.');
  var ad=old.ads||{},ads=field('تفعيل AdSense على الويب بعد الموافقة',ad.enabled,'checkbox'),publisher=field('Publisher ID · ca-pub-…',ad.publisher),slot=field('Ad slot ID',ad.slot);
  sec.append(e('p','روابط العمولة تُعرض بإفصاح واضح عند إضافتها.'));
@@ -25,11 +25,6 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  function row(x){var r=e('div');r.className='item';var title=e('input'),url=e('input');title.placeholder='اسم الرابط';url.placeholder='https://';title.value=x.title||'';url.value=x.url||'';title.oninput=function(){x.title=title.value};url.oninput=function(){x.url=url.value};var del=e('button','إزالة');del.type='button';del.onclick=function(){if(!confirm('إزالة رابط العمولة؟'))return;links=links.filter(function(y){return y!==x});r.remove()};r.append(title,url,del);linkBox.append(r)}
  links.forEach(row);var add=e('button','إضافة رابط عمولة');add.type='button';add.onclick=function(){if(links.length>=8)return;var x={};links.push(x);row(x)};sec.append(add);
 
- function validIban(x){
-   if(!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(x)||x.startsWith('EG')&&!/^EG[0-9]{27}$/.test(x))return false;
-   var digits=(x.slice(4)+x.slice(0,4)).replace(/[A-Z]/g,function(c){return String(c.charCodeAt(0)-55)});
-   var r=0;for(var i=0;i<digits.length;i++)r=(r*10+Number(digits[i]))%97;return r===1
- }
  var btn=e('button','حفظ إعدادات التجارة');btn.type='button';btn.className='btn pri';var status=e('p');status.setAttribute('role','status');sec.oninput=function(){sec.dataset.commerceDirty='1';status.textContent='تغييرات غير محفوظة'};sec.append(btn,status);
  btn.onclick=async function(){
   if(old.bank&&Object.keys(old.bank).some(function(k){return k==='enabled'?old.bank[k]===true:!!old.bank[k]})){

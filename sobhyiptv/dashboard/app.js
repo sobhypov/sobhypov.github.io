@@ -186,9 +186,9 @@
   window.addEventListener('error',()=>fault('تعذّر تنفيذ عملية بالواجهة'));
   window.addEventListener('unhandledrejection',()=>fault('عملية غير مكتملة'));
   function fault(label){faults.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+label);faults.length=Math.min(20,faults.length)}
-  var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','الأرباح'],['commerce','الأسعار والبنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الفني'],['msgs','الرسائل والشريط'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات']];
+  var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الفني'],['msgs','الرسائل والشريط'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات']];
   const sections=[
- ['الرئيسية','home'],['العملاء','clients','tvs','support','msgs'],['أكواد التفعيل','codes','trials'],['المدفوعات','revenue','commerce'],['الإعدادات','settings','campaigns','offers','marketing','monitor','security']];
+ ['الرئيسية','home'],['العملاء','clients','tvs','support','msgs'],['أكواد التفعيل','codes','trials'],['المدفوعات','revenue','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
 function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
 function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function soon(l){let days=daysLeft(l);return licState(l)==='active'&&days!==null&&days>=0&&days<=3}
@@ -273,6 +273,9 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
      if(['monitor','security','marketing'].includes(key)){deep.append(b);if(key===S.tab)deep.open=true}else row.append(b)}
      if(deep.children.length>1)row.append(deep);$('#view').before(row)
     }
+    const current=TABS.find(x=>x[0]===S.tab);
+    document.getElementById('hdr-sub').textContent=group[0]+(group[0]===current[1]?'':' / '+current[1]);
+    nav.setAttribute('aria-label','أقسام لوحة التحكم');
     nav.classList.remove('expanded');
     const more=document.createElement('button');more.className='more-nav';more.textContent='••• المزيد';more.setAttribute('aria-expanded','false');
     more.onclick=()=>{let open=nav.classList.toggle('expanded');more.textContent=open?'إغلاق':'••• المزيد';more.setAttribute('aria-expanded',String(open))};
@@ -283,9 +286,16 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
+    ({ vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
     if(S.tab==='home'){
       const hero=document.createElement('div');hero.className='brief';v.prepend(hero);
+      const quick=document.createElement('div');quick.className='quickRow';
+      for(const [id,txt] of [['clients','بحث عن عميل'],['codes','إدارة الأكواد'],['campaigns','إعلان جديد'],['support','رسائل الدعم'],['vault','خزنة البنك']]){
+        let b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=()=>jump(id);quick.append(b)
+      }
+      hero.after(quick);
+      const heading=document.createElement('div');heading.className='dailyHeading';
+      heading.innerHTML='<div><small>نظرة عامة</small><h2>ملخّص اليوم</h2></div><span></span>';heading.lastChild.textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});hero.before(heading);
       function metric(title,num,fn){const b=document.createElement('button');b.innerHTML='<span></span><strong></strong>';b.firstChild.textContent=title;b.lastChild.textContent=num;b.onclick=fn;hero.append(b);return b.lastChild}
       function showClients(key){jump('clients');let f=$('#view select');if(f){f.value=key;f.dispatchEvent(new Event('change'))}}
       metric('المشتركون النشطون',new Set(S.lic.filter(l=>licState(l)==='active').map(l=>norm(l.customer_phone)||l.id)).size,()=>showClients('active'));
@@ -1349,7 +1359,13 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
     if (msg) $('#lg-err').textContent = msg;
   }
-  function enter() {
+  function enter(){
+    $('#lg-pass').value='';
+    $('#login').classList.add('hidden');$('#app').classList.add('hidden');
+    let root=document.getElementById('authGuard');if(!root){root=document.createElement('div');root.id='authGuard';document.body.append(root)}
+    root.replaceChildren();grVerify(sb,root,false,loadAdmin)
+  }
+  function loadAdmin() {
     return q(sb.rpc('claim_admin')).then(function (ok) {
       if (!ok) { sb.auth.signOut(); showLogin('الحساب ده مش صاحب اللوحة. لازم تدخل بإيميل صاحب اللوحة، وتكون أكدته من اللينك اللي وصلك.'); return; }
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -1402,7 +1418,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if (S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
+    setInterval(function () { if (S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   start();

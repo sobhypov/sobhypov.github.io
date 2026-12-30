@@ -56,3 +56,55 @@
  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  #app #view{padding-bottom:16px}
 }
+#app{--mint:#84ead3;--edge:#263746;--ink:#eef4f9}
+body{background:#090f18;color:#eef4f9}
+#app .dailyHeading,#app .quickRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#app .dailyHeading{margin:4px 0 20px}
+.dailyHeading h2{font-size:clamp(22px,3vw,32px);margin:0;line-height:1.5}
+.dailyHeading small{color:var(--mint);font-weight:700}
+.dailyHeading span{font-size:14px;color:#bbcbdb}
+#app .quickRow{justify-content:flex-start;margin-bottom:24px}
+#app .quickRow button,#app #localNav .btn:not(.pri){background:#162130;border:1px solid #2b3e51;color:#ecf3fa}
+#app .brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+#app .brief button{color:#c7d6e7;box-shadow:0 9px 20px #0002;background:linear-gradient(125deg,#183a40,#10232e);border-color:#265051;border-radius:18px;transition:transform .18s;text-align:start}
+#app .brief button:hover{transform:translateY(-2px)}
+#app .brief button:nth-child(2){background:linear-gradient(125deg,#372d23,#1c2027);border-color:#51402e}
+#app .brief button:nth-child(2) strong{color:#ffc77a}
+#app .brief button:last-child{background:linear-gradient(125deg,#203050,#161e33);border-color:#364869}
+#app .brief button:last-child strong{color:#b5ceff}
+#app .brief strong{font-size:clamp(20px,2vw,30px);overflow-wrap:anywhere}
+#app .card,#app .stat{background:#111b29;border-color:var(--edge)}
+#app .stat{border-top:1px solid #34455b}
+#app .btn,#app summary{min-height:42px}
+#app #localNav{max-width:1280px;padding:0 clamp(12px,2.4vw,32px)}
+#app #localNav .pri{background:#85ebd7;color:#06251e}
+#authGuard{max-width:480px;margin:10vh auto;padding:14px}
+#authGuard:empty{display:none}
+.verify,.vault{max-width:700px;margin:20px auto!important;line-height:1.8}
+.verify img{display:block;background:white;padding:12px;border-radius:16px;margin:auto;max-width:100%}
+.verify button,.vault button{margin:8px 0 0 8px}
+.vault[hidden]{display:none!important}
+.vault [role=status],.verify [role=status]{background:#193634;border-radius:12px;color:#b3f7e7;padding:10px 15px}
+.verify [role=status]:empty{display:none}
+#app nav#tabs .major{position:relative}
+@media(min-width:900px){
+ #app nav#tabs{background:linear-gradient(#111e2f,#0d1420);padding:26px 14px;gap:8px}
+ #app nav#tabs:before{content:'GRINTA';font:900 21px/2.2 Arial;letter-spacing:3px;color:white;padding:0 16px;border-bottom:1px solid #304052;margin-bottom:24px}
+ #app nav#tabs .major{min-height:54px}
+ #app nav#tabs .major.on{box-shadow:inset -3px 0 #7de9d2;color:#96f5e1;background:#1b383e}
+}
+@media(max-width:899px){
+ #app nav#tabs:not(.expanded) button.major[data-t]{display:flex!important}
+ #app nav#tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #app nav#tabs button.major{display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:56px;line-height:1.25}
+ #app header{padding:10px;gap:6px}
+ #app .dashboard-brand{font-size:14px;gap:5px}
+ #app #hdr-sub{display:none}
+ #app .build{display:inline!important;font-size:11px}
+ #app .brief{grid-template-columns:1fr 1fr;gap:8px}
+ #app .brief button:last-child{grid-column:span 2;min-height:70px}
+ #app .brief button{font-size:13px}
+ #app .quickRow{gap:7px}
+ #app .quickRow button{flex:1 1 30%;font-size:13px;padding:6px}
+ #app #localNav{gap:6px}
+}
