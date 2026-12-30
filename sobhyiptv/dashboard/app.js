@@ -195,6 +195,12 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function clients(v){
     v.innerHTML='<article class="card"><h2>ملفات العملاء</h2><input type="search" placeholder="الاسم أو الهاتف أو رقم الجهاز"><p>التجميع حسب رقم التواصل المسجل. افتح الاشتراك أو الجهاز لعرض التفاصيل.</p></article><section class="list"></section>';
     const groups=new Map(),byId=new Map();
+    const replies=S.fb.filter(f=>f.spot_ref),panel=document.createElement('details');panel.className='card';
+    var label=document.createElement('summary');label.textContent='ردود الإعلانات والتقييمات الأخيرة · '+replies.length;panel.append(label);
+    replies.forEach(f=>{const line=document.createElement('div'),d=S.dev.find(x=>x.id===f.device_id);
+      line.className='item';line.textContent=(d?devName(d):'جهاز سابق')+' · '+fmtStamp(f.created_at)+' · '+(f.rating?f.rating+' من 5 ★ · ':'')+(f.comment||'');
+      if(d){const b=document.createElement('button');b.className='btn sm';b.textContent='رد على العميل';b.onclick=()=>msgSheet(d,f.rating?'شكرًا على رأيك، نفّذنا اقتراحك. جرّب التحديث وقل لنا رأيك.':'');line.append(b)}panel.append(line)});
+    v.firstElementChild.after(panel);
     for(const l of S.lic){
       const k=(l.customer_phone||'').replace(/\D/g,'')||l.id;
       if(!groups.has(k))groups.set(k,{plans:[],devices:[]});
@@ -213,7 +219,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         for(const row of [...plans,...devices]){
           const b=document.createElement('button'),paid=plans.includes(row);b.className='btn sm';
           b.textContent=paid?(row.customer_name||'اشتراك')+' · '+({expired:'منتهي',active:'نشط',new:'جديد',revoked:'موقوف'}[licState(row)])+' · '+(row.expires_at?fmtStamp(row.expires_at):PLANS[row.plan]||'تفاصيل'):platformName(row.platform)+' #'+shortId(row.id)+' · '+deviceStatus(row);
-          b.onclick=()=>paid?detailLicense(row):detailDevice(row);box.append(b)
+          b.onclick=()=>paid?detailLicense(row):detailDevice(row);box.append(b);
+          if(!paid){const send=document.createElement('button');send.className='btn sm pri';send.textContent='إرسال إعلان · '+platformName(row.platform)+' #'+shortId(row.id);send.onclick=()=>composeSpot([String(row.id)],false);box.append(send)}
         }root.append(box)
       }
     if(!root.children.length)root.textContent='مفيش نتائج مطابقة للفلاتر دي';
@@ -816,7 +823,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       <label>موعد الانتهاء الاختياري<input type="datetime-local" name="end"></label></div>
       <small>نختار أحدث جهاز مطابق لكل هاتف عميل، أو لكل اشتراك عند غياب الهاتف، ولكل جهاز تجريبي. الدولة تُفحص عند الاتصال. لن يظهر إعلان مقيّد بدولة لو تعذّر تحديدها.</small>
       <label>نص الإعلان<textarea name="caption" maxlength="240" rows="2" placeholder="اكتب رسالة قصيرة"></textarea></label>
-      <label>صورة حتى ٣ ميجا أو فيديو صامت حتى ١٠ ميجا<input name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>
+      <label>نوع التفاعل<select name="response"><option value="all">طلب اشتراك أو دعم أو تقييم</option><option value="subscribe">طلب الاشتراك في العرض</option><option value="rate">تقييم البرنامج وتعليق</option><option value="support">رسالة للدعم</option><option value="interest">تسجيل اهتمام</option></select></label>
+      <label>رابط العرض أو الفيديو · اختياري<input name="dest" type="url" dir="ltr" maxlength="512" placeholder="https://"></label>
+      <small>التلفزيون يعرض رمز للمسح. طلب الاشتراك يصلك في الدعم للمراجعة. الإغلاق متاح دائمًا.</small>
+      <label>صورة حتى ٦ ميجا أو فيديو صامت حتى ١٠ ميجا<input name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>
       <small>الملف المرفوع متاح برابط عام. استخدم مواد إعلانية فقط.</small>
       <div class="grid2"><label>مكان الظهور<select name="pos"><option value="bl">أسفل اليسار</option><option value="br">أسفل اليمين</option><option value="tl">أعلى اليسار</option><option value="tr">أعلى اليمين</option><option value="center">المنتصف</option></select></label>
       <label>مدة العرض بالثواني<input name="seconds" type="number" min="5" max="120" value="15" required></label></div>
@@ -854,18 +864,20 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       f.file.onchange=()=>{
         URL.revokeObjectURL(url);preview.firstElementChild.replaceChildren();var file=f.file.files[0];if(!file)return update();
         var video=file.type.startsWith('video/');
-        if(!/^(video\/(mp4|webm)|image\/(jpeg|png|webp))$/.test(file.type)||file.size>(video?10:3)*1048576){f.file.value='';update();return toast('راجع نوع الملف وحجمه')}
+        if(!/^(video\/(mp4|webm)|image\/(jpeg|png|webp))$/.test(file.type)||file.size>(video?10:6)*1048576){f.file.value='';update();return toast('راجع نوع الملف وحجمه')}
         var el=document.createElement(video?'video':'img');el.style.cssText='display:block;width:100%;max-height:100px;object-fit:contain';el.muted=el.autoplay=el.loop=el.playsInline=true;el.src=url=URL.createObjectURL(file);preview.firstElementChild.append(el);update();
       };
       form.onsubmit=async e=>{
         e.preventDefault();if(busy||demo)return toast('المعاينة فقط');
         var ds=targets(),file=f.file.files[0],caption=f.caption.value.trim(),start=f.when.value==='later'?Date.parse(f.date.value):null;
+        let dest=f.dest.value.trim();
+        if(dest){try{const u=new URL(dest);if(u.protocol!=='https:'||u.username||u.password||u.href.length>512)throw Error();dest=u.href}catch{return status.textContent='اكتب رابط https صالح من غير بيانات دخول، بحد أقصى 512 حرف'}if(!caption)caption='عرض · '+new URL(dest).hostname.slice(0,150)}
         if(!ds.length||(!file&&!caption))return status.textContent='اختار جهاز وأضف نص أو ملف';
         if(start!==null&&!(start>Date.now()))return status.textContent='اختار وقت في المستقبل';
         var row={targets:{},caption,kind:file?file.type.split('/')[0]:'text',seconds:+f.seconds.value,pos:f.pos.value},ttl=+f.ttl.value;
         const cap=+f.cap.value,finish=f.end.value?Date.parse(f.end.value):null;
         if(finish&&((finish-(start||Date.now()))<cap*90000||finish-(start||Date.now())>8*86400000))return status.textContent='المدة من ٩٠ ثانية لكل ظهور حتى ٨ أيام';
-        row.tier=f.tier.value||null;row.campaign=crypto.randomUUID();row.country=f.country.value.toUpperCase()||null;
+        row.response_mode=f.response.value;row.action_url=dest||null;row.tier=f.tier.value||null;row.campaign=crypto.randomUUID();row.country=f.country.value.toUpperCase()||null;
         ds.forEach(d=>row.targets[d.id]=d.license_id|| (f.tier.value?'-':'*'));
         busy=true;w.onclick=null;Array.from(f).forEach(x=>x.disabled=true);status.textContent='جارٍ الحفظ…';
         try{
@@ -877,12 +889,33 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           if(span<90000)throw Error();
           const slots=Array.from({length:cap},(_,i)=>({...row,starts_at:new Date(begin+i*span).toISOString(),ends_at:new Date(begin+(i+1)*span).toISOString()}));
           const inserted=await q(sb.from('screen_spots').insert(slots).select('id'));if(inserted.length!==slots.length)throw Error('incomplete');
-          close();toast((start?'تمت الجدولة':'تم حفظ الإعلان للإرسال')+' · '+ds.length+' جهاز');load();
+          close();sheet('<h3>تم حفظ الإعلان · '+ds.length+' جهاز</h3><p data-track></p><p>الجهاز المتصل يستلمه عند المزامنة. تقدر تتابعه من سجل الإعلانات، وتشوف الردود في الدعم الفني.</p><button class="btn pri" data-close>إغلاق</button>',function(win){watchSpots(win,[{campaign:row.campaign,starts_at:slots[0].starts_at,ends_at:slots[cap-1].ends_at,out:$('[data-track]',win)}])});
         }catch(error){busy=false;Array.from(f).forEach(x=>x.disabled=false);update();status.textContent='تعذّر إرسال الإعلان. '+(!navigator.onLine?'راجع الإنترنت.':({'42501':'راجع صلاحية الإدارة.','23514':'راجع الملف ومواعيد العرض.','413':'الملف أكبر من المسموح.','PGRST204':'الخدمة تحتاج تحديثًا.'}[error.code]||'راجع سجل الحملات قبل المحاولة مرة أخرى.'))}
       };
     });
   }
 
+  function watchSpots(host,rows){
+    var live=[],diff=0,next=0,err=false,fetching=false;
+    const when=ms=>{var s=Math.max(0,Math.ceil(ms/1000));return (s>=3600?Math.floor(s/3600)+' س ':'')+(s>=60?Math.floor(s%3600/60)+' د ':'')+s%60+' ث'};
+    async function tick(){
+      if(!host.isConnected||host.closest('details:not([open])'))return;
+      var now=Date.now()+diff,ids=rows.filter(x=>!x.cancelled&&Date.parse(x.ends_at)>now).map(x=>x.campaign).slice(0,50);
+      if(!document.hidden&&ids.length&&Date.now()>next&&!fetching){
+        fetching=true;
+        try{live=await q(sb.rpc('grinta_live_spots',{p_campaigns:ids}));if(live.length)diff=Date.parse(live[0].server_time)-Date.now();err=false}
+        catch(e){err=true;live=[]}finally{fetching=false}
+        next=Date.now()+(rows.length===1?2500:6000)
+      }
+      now=Date.now()+diff;
+      rows.forEach(x=>{
+        var a=live.filter(y=>y.campaign_id===x.campaign),current=a.filter(y=>Date.parse(y.until_at)>now),seen=a.filter(y=>y.seen_at);
+        var start=Date.parse(x.starts_at),end=Date.parse(x.ends_at),later=Math.min(...a.map(y=>Date.parse(y.next_at)).filter(t=>t>now));
+        x.out.textContent=x.cancelled?'ملغي':end<=now?'انتهى':start>now?'متبقي للموعد '+when(start-now):err?'تعذّر تحديث حالة الأجهزة':current.length?'ظاهر الآن · '+current.length+' جهاز · متبقي حتى '+when(Math.max(...current.map(y=>Date.parse(y.until_at)))-now):seen.length?'أكّد الظهور '+seen.length+' جهاز'+(later<Infinity?' · الموعد التالي بعد '+when(later-now):''):'في انتظار تأكيد الجهاز · متبقي للإرسال '+when(end-now);
+      });
+      if(ids.length)setTimeout(tick,1000)
+    }tick()
+  }
   function spotLog(root){
     if(demo)return;
     var panel=document.createElement('details');panel.className='card';
@@ -900,7 +933,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         data.forEach(x=>{
           var item=document.createElement('div'),expired=Date.parse(x.ends_at)<=Date.now();
           item.className='item';
-          var state=x.cancelled?'ملغي':expired?'انتهى':Date.parse(x.starts_at)>Date.now()?'مجدول':'متاح';
+          var state=x.cancelled?'ملغي':expired?'انتهى':Date.parse(x.starts_at)>Date.now()?'مجدول':'فترة الإرسال';
           var ctr=x.impressions?(100*x.clicks/x.impressions).toFixed(2)+'%':'—';
           item.textContent=(x.caption||'وسائط')+' · '+state+' · '+new Date(x.starts_at).toLocaleString('ar-EG')+' · ظهور '+x.impressions+' · أجهزة '+x.reach+' · نقرات '+x.clicks+' · CTR '+ctr;
           const report=document.createElement('button');report.className='btn sm';report.textContent='تقرير المعلن CSV';
@@ -912,8 +945,9 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
               try{await q(sb.from('screen_spots').update({cancelled:true}).eq('campaign',x.campaign).select('id'));panel.ontoggle()}catch(e){err(e)}};
             item.append(cancel);
           }
-          body.append(item);
+          x.out=document.createElement('strong');x.out.style.cssText='display:block;color:var(--accent,#68dfca);margin-block:8px';item.prepend(x.out);body.append(item);
         });
+        watchSpots(refresh,data);
       }catch(e){body.textContent='تعذر تحميل السجل. تأكد من تفعيل خدمة الإعلانات.'}
     };
   }
@@ -971,7 +1005,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
 
   // ------------------------------------------------------------ messages + ads
-  function msgSheet(d) {
+  function msgSheet(d,preset) {
     sheet('<h3>' + (d ? 'رسالة لـ ' + esc(devName(d)) : 'رسالة لكل التليفزيونات') + '</h3>' +
       '<label>العنوان (اختياري)</label><input id="m-t" maxlength="80">' +
       '<label>رد جاهز (اختياري)</label><select id="m-template"><option value="">اختار رد أو اكتب بنفسك</option><option value="وصلتنا رسالتك وجاري مراجعتها.">جاري المراجعة</option><option value="ممكن توضح المشكلة وتبعت تفاصيل إضافية؟">طلب تفاصيل</option><option value="تم حل المشكلة. ياريت تجرب وتقولنا النتيجة.">تم الحل</option></select>' +
@@ -980,7 +1014,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<div class="row" style="margin-top:14px"><button class="btn pri" id="m-go">ابعت</button><button class="btn" data-close>إلغاء</button></div>',
       function (root, close) {
         $('#m-template',root).onchange=function(){if(this.value)$('#m-b',root).value=this.value;};
-        $('#m-b', root).focus();
+        if(typeof preset==='string')$('#m-b',root).value=preset;$('#m-b', root).focus();
         $('#m-go', root).onclick = function () {
           var body = $('#m-b', root).value.trim(); if (!body) return toast('اكتب الرسالة الأول');
           if(demo){S.msg.unshift({id:Date.now(),device_id:d?d.id:null,body:body,created_at:new Date().toISOString()});
