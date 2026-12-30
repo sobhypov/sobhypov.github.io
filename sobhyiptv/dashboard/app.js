@@ -235,7 +235,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     const action=(s,fn)=>{const b=line(s,'button');b.className='btn sm';b.onclick=fn};
     if(key==='campaigns'){
       line('الحملات المرئية','h2');line('استهدف الأجهزة المسجلة أو حدّد مجموعة من قسم الأجهزة. التفاعل يُحسب مرة لكل ظهور عند الضغط على «مهتم».');
-      action('إنشاء حملة',()=>composeSpot(S.dev.map(d=>d.id),false));action('تحديد أجهزة',()=>jump('tvs'));action('شرائح الرئيسية',()=>jump('offers'));
+      action('إنشاء حملة',()=>composeSpot(S.dev.map(d=>d.id),false));action('تحديد أجهزة',()=>jump('tvs'));action('إرسال لأرقام أجهزة',sendByID);action('شرائح الرئيسية',()=>jump('offers'));
       spotLog(v);v.prepend(card);if($('details',v))$('details',v).open=true;return
     }
     if(key==='monitor'){
@@ -808,7 +808,16 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     draw();
   }
 
-  function composeSpot(ids,codes){
+  function sendByID(){
+    sheet('<h3>إرسال لأرقام أجهزة</h3><label>أرقام الأجهزة الظاهرة في اللوحة، افصل بينها بمسافة<input id="deviceKeys" dir="ltr" autocomplete="off"></label><p role="status"></p><button class="btn pri" id="reviewTargets">مراجعة الأجهزة</button> <button class="btn" data-close>إلغاء</button>',(w,close)=>{
+      $('#reviewTargets',w).onclick=()=>{
+       const keys=[...new Set($('#deviceKeys',w).value.trim().toUpperCase().split(/[،,\s]+/))],ids=[];
+       for(const code of keys){const matches=S.dev.filter(d=>shortId(d.id)===code);if(matches.length!==1){$('[role=status]',w).textContent='راجع رقم الجهاز · '+code;return}ids.push(matches[0].id)}
+       close();composeSpot(ids,false,true)
+      }
+    })
+  }
+  function composeSpot(ids,codes,individual){
     var devices=S.dev.filter(d=>ids.includes(String(codes?d.license_id:d.id))&&(!codes||d.license_id!=null));
     if(!devices.length)return toast('مفيش أجهزة مرتبطة بالأكواد المحددة');
     var missing=codes?ids.filter(id=>!devices.some(d=>String(d.license_id)===id)).length:0;
@@ -836,6 +845,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       <input type="datetime-local" name="date" disabled hidden>
       <small>بتوقيت جهازك. يتوزع الحد على فترات متساوية، مرة في كل فترة عند المزامنة، عادة خلال دقيقة للجهاز المتصل. استخدم MP4 للتوافق مع التلفزيون.</small>
       <p role="status"></p><div class="row"><button class="btn pri" type="submit">إظهار الآن</button><button class="btn" type="button" data-close>إلغاء</button></div></form>`,function(w,close){
+      if(individual){$('form small',w).textContent='يصل لكل جهاز محدد يطابق الفلاتر.';const hint=document.createElement('p');hint.textContent='الأجهزة المحددة فقط · '+devices.map(d=>platformName(d.platform)+' '+shortId(d.id)).join(' / ');$('form',w).prepend(hint)}
       var form=$('form',w),f=form.elements,preview=$('[data-preview]>div',w),status=$('[role=status]',w),send=$('[type=submit]',w),url='',busy=false;
       var observer=new MutationObserver(()=>{if(!w.isConnected){URL.revokeObjectURL(url);observer.disconnect()}});
       observer.observe(document.body,{childList:true});
@@ -847,7 +857,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           const l=licOf(d),st=l?licState(l):trialState(d);
           if(f.tier.value&&f.tier.value!==(st==='active'?(l?'paid':'trial'):st))return false;
           const key=(l?.customer_phone||'').replace(/\D/g,'')||d.license_id||d.id;
-          if(seen.has(key))return false;seen.add(key);return true
+          if(!individual&&seen.has(key))return false;seen.add(key);return true
         })
       }
       function update(){
@@ -861,6 +871,19 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         preview.lastElementChild.textContent=f.caption.value||(!f.file.files.length?'معاينة الإعلان':'');
       }
       form.oninput=update;update();
+      if(individual){
+        const row=document.createElement('div');row.className='row';
+        for(const [name,src] of [['تجربة صورة','icon-192.png'],['تجربة فيديو','sample-spot.mp4']]){
+          const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=name;
+          b.onclick=async()=>{b.disabled=true;try{
+           const res=await fetch(src);if(!res.ok)throw Error();const blob=await res.blob(),dt=new DataTransfer();
+           dt.items.add(new File([blob],src,{type:src.endsWith('png')?'image/png':'video/mp4'}));f.file.files=dt.files;f.file.onchange();
+           f.caption.value='GRINTA QA · '+name;f.response.value='all';f.seconds.value='90';update()
+          }catch{status.textContent='تعذر تجهيز العينة'}finally{b.disabled=false}};
+          row.append(b)
+        }
+        f.file.closest('label').after(row)
+      }
       f.file.onchange=()=>{
         URL.revokeObjectURL(url);preview.firstElementChild.replaceChildren();var file=f.file.files[0];if(!file)return update();
         var video=file.type.startsWith('video/');
@@ -872,7 +895,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         var ds=targets(),file=f.file.files[0],caption=f.caption.value.trim(),start=f.when.value==='later'?Date.parse(f.date.value):null;
         let dest=f.dest.value.trim();
         if(dest){try{const u=new URL(dest);if(u.protocol!=='https:'||u.username||u.password||u.href.length>512)throw Error();dest=u.href}catch{return status.textContent='اكتب رابط https صالح من غير بيانات دخول، بحد أقصى 512 حرف'}if(!caption)caption='عرض · '+new URL(dest).hostname.slice(0,150)}
-        if(!ds.length||(!file&&!caption))return status.textContent='اختار جهاز وأضف نص أو ملف';
+        if(individual&&ds.length!==ids.length&&!confirm('الفلاتر استبعدت بعض الأجهزة. الإرسال للمطابق فقط؟'))return;if(!ds.length||(!file&&!caption))return status.textContent='اختار جهاز وأضف نص أو ملف';
         if(start!==null&&!(start>Date.now()))return status.textContent='اختار وقت في المستقبل';
         var row={targets:{},caption,kind:file?file.type.split('/')[0]:'text',seconds:+f.seconds.value,pos:f.pos.value},ttl=+f.ttl.value;
         const cap=+f.cap.value,finish=f.end.value?Date.parse(f.end.value):null;
