@@ -186,7 +186,7 @@
   window.addEventListener('error',()=>fault('تعذّر تنفيذ عملية بالواجهة'));
   window.addEventListener('unhandledrejection',()=>fault('عملية غير مكتملة'));
   function fault(label){faults.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+label);faults.length=Math.min(20,faults.length)}
-  var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الفني'],['msgs','الرسائل والشريط'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات']];
+  var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','مركز الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الفني'],['msgs','الرسائل والشريط'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات']];
   const sections=[
  ['الرئيسية','home'],['العملاء','clients','tvs','support','msgs'],['أكواد التفعيل','codes','trials'],['المدفوعات','revenue','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
 function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
@@ -293,7 +293,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');
-    ({ vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
+    ({ vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,trialEnd:d.trial_until,paidActive:!!licOf(d)&&licState(licOf(d))==="active",label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
     if(S.tab==='home'){
       const hero=document.createElement('div');hero.className='brief';v.prepend(hero);
       const quick=document.createElement('div');quick.className='quickRow';
