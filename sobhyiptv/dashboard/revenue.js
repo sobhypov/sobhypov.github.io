@@ -13,8 +13,8 @@ window.GrintaRevenue=async function(v,db,s,dirty,devices){
  <article class="card"><small>التجارب المسجلة · كل الفترات</small><h3 id="revtrial"></h3><p>نسبة أجهزة التجربة المرتبطة الآن باشتراك نشط. الجهاز يُحسب مرة واحدة، والنسبة لا تثبت سداد اشتراك.</p></article></div>
  <form hidden class="card" id="revform"><h3>حركة جديدة</h3><div class="revbar"><label>المصدر<select name="source"></select></label><label>مرجع العملية<input name="reference" required maxlength="80" placeholder="مرجع فريد دون بيانات عميل"></label><label>المبلغ<input name="amount" required type="number" min="0.01" max="9999999999.99" step="0.01"></label><label>العملة<select name="currency"><option>EGP</option><option>USD</option></select></label><label>التاريخ<input required type="date" name="booked"></label><label>كود إحالة أو كوبون<input name="promo" maxlength="32"></label><label hidden>جهاز التأكيد<select name="recipient"></select></label><label hidden>اسم الباقة<input name="plan_name" maxlength="60"></label><label>الحالة<select name="state"><option value="pending">معلّق</option></select></label></div><button class="btn" type="submit">حفظ الحركة</button> <button class="btn sm" type="button" id="revclose">إلغاء</button></form>
  <div class="revgrid"><article class="card"><h3>حملات الصفحة الرئيسية</h3><p id="revcamp"></p><button class="btn sm" id="revads">إدارة العروض</button></article><article class="card"><h3>الروابط والعمولات</h3><p>استخدم روابط الشريك المعتمدة مع إفصاح واضح. عمولات أمازون تُسجّل من تقرير الشريك فقط.</p><button class="btn sm" id="revpay">الأسعار والتحويل</button></article></div>
- <article class="card"><h3>تقارير المنصات</h3>
-<p>افتح التقرير الرسمي، ثم سجّل المبلغ المؤكّد بمرجع فريد. الأرقام هنا من السجل اليدوي ولا تتزامن تلقائيًا مع المنصات.</p>
+ <article class="card"><h3>المصادر الرسمية</h3>
+<p>افتح التقرير الرسمي، ثم سجّل المبلغ المؤكّد بمرجع فريد. تقديرات المنصات منفصلة عن سجل التحصيل لتجنب التكرار.</p>
 <nav class="revlinks" aria-label="تقارير المنصات">
 <a target="_blank" rel="noopener noreferrer" href="https://affiliate-program.amazon.eg/p/reporting/earnings">أمازون مصر <bdi>grintapro-21 ↗</bdi></a>
 <a target="_blank" rel="noopener noreferrer" href="https://adsense.google.com/adsense/">AdSense ↗</a>
@@ -24,7 +24,7 @@ window.GrintaRevenue=async function(v,db,s,dirty,devices){
 <div class="card"><h3>دفتر الحركات</h3><div id="revrows"></div></div></section>`;
  const root=v.querySelector('.rev'),q=id=>root.querySelector('#rev'+id),month=q('month'),filter=q('source'),form=q('form'),status=q('status');
  const now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
- month.value=today.slice(0,7);form.elements.booked.defaultValue=today;
+ month.value=today.slice(0,7);if(db&&window.GrintaFeed)window.GrintaFeed(root,month);form.elements.booked.defaultValue=today;
  for(let k in sources)for(let sel of [filter,form.elements.source])sel.add(new Option(sources[k],k));
  const f=form.elements;
  f.recipient.add(new Option('اختر الجهاز بالرقم',''));for(let d of devices)f.recipient.add(new Option(d.label,d.id));
