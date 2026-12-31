@@ -1,7 +1,7 @@
 /* Estimates never go to the cash ledger. Credentials last only for the current view. */
 (function(){
 'use strict';
-const clientId='';
+const clientId='985287380994-qgoka85o7hj49sdr4l6eeo4ggcv6vq61.apps.googleusercontent.com';
 function parseAmazon(text){
  if(typeof text!=='string'||text.length>2000000)throw Error('size');
  const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
