@@ -92,6 +92,7 @@
   function deviceStatus(d) {
     var l=licOf(d),dl=daysLeft(l),ts=trialState(d),td=trialDaysLeft(d);
     if(l)return 'اشتراك مدفوع · '+(dl===null?'مدى الحياة':dl<0?'انتهى':dl===0?'ينتهي اليوم':'فاضل '+dl+' يوم');
+    if(ts==='active'&&/^9999-/.test(d.trial_until))return 'تجربة غير محدودة';
     if(ts==='active')return 'تجربة مجانية · فاضل '+Math.max(0,td)+' يوم';
     if(ts==='expired')return 'تجربة مجانية · انتهت';
     return 'بدون اشتراك';
@@ -99,6 +100,7 @@
   function deviceBadge(d) {
     var l=licOf(d),ts=trialState(d),td=trialDaysLeft(d);
     if(l)return licBadge(l);
+    if(ts==='active'&&/^9999-/.test(d.trial_until))return 'تجربة غير محدودة';
     if(ts==='active')return '<span class="badge warn">تجربة مجانية · فاضل '+Math.max(0,td)+' يوم</span>';
     if(ts==='expired')return '<span class="badge bad">انتهت التجربة</span>';
     return '<span class="badge">بدون اشتراك</span>';
@@ -403,7 +405,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<p>مدة الاتصال المرصودة من اللوحة '+(seen===null?'غير متصل':duration(seen))+'</p>'+
       '<p>إجمالي المشاهدة '+duration(d.watch_minutes)+'</p><p>التقييم <span data-device-rating>جاري التحميل…</span></p>'+
       '<p>الحالة: '+esc(deviceStatus(d))+'</p>'+
-      '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):(d.trial_until?fmtStamp(d.trial_until):'—'))+'</p>'+
+      '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):(/^9999-/.test(d.trial_until)?'غير محدودة':d.trial_until?fmtStamp(d.trial_until):'—'))+'</p>'+
       '<p>التواصل <span class="ltr">'+esc(l&&l.customer_phone||'غير مسجل')+'</span></p>'+
       '<div class="acts">'+(l&&l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
       (l?'<button class="btn sm" data-license>تفاصيل الاشتراك</button>':'')+
@@ -432,7 +434,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       return aa-bb||(new Date(a.trial_until)-new Date(b.trial_until));
     });
     v.innerHTML='<div class="stats"><div class="stat"><div class="v">'+active.length+'</div><div class="k">تجارب سارية</div></div><div class="stat"><div class="v">'+expired.length+'</div><div class="k">تجارب منتهية</div></div><div class="stat"><div class="v">'+devices.filter(function(d){return d.platform==='android';}).length+'</div><div class="k">أجهزة Android · ومنها Mirror</div></div></div>'+
-      '<h2>الاشتراكات المجانية حسب المنصة</h2><div class="list">'+(sorted.length?sorted.map(function(d,i){var left=trialDaysLeft(d),activeTrial=trialState(d)==='active';return '<button class="item" data-trial-device="'+i+'"><div class="top"><b>'+esc(devName(d))+'</b>'+deviceBadge(d)+'<span class="mut" style="margin-inline-start:auto">'+esc(platformName(d.platform))+'</span></div><div class="meta"><span>'+esc(installSourceName(d.install_source))+'</span><span>'+ (activeTrial?'ينتهي '+fmtStamp(d.trial_until)+' · فاضل '+Math.max(0,left)+' يوم':'انتهت '+fmtStamp(d.trial_until))+'</span><span>آخر ظهور '+ago(d.last_seen)+'</span></div></button>';}).join(''):'<div class="card empty">لسه مفيش أجهزة بدأت تجربة مجانية</div>')+'</div>'+
+      '<h2>الاشتراكات المجانية حسب المنصة</h2><div class="list">'+(sorted.length?sorted.map(function(d,i){var left=trialDaysLeft(d),activeTrial=trialState(d)==='active';return '<button class="item" data-trial-device="'+i+'"><div class="top"><b>'+esc(devName(d))+'</b>'+deviceBadge(d)+'<span class="mut" style="margin-inline-start:auto">'+esc(platformName(d.platform))+'</span></div><div class="meta"><span>'+esc(installSourceName(d.install_source))+'</span><span>'+ (/^9999-/.test(d.trial_until)?'غير محدودة':activeTrial?'ينتهي '+fmtStamp(d.trial_until)+' · فاضل '+Math.max(0,left)+' يوم':'انتهت '+fmtStamp(d.trial_until))+'</span><span>آخر ظهور '+ago(d.last_seen)+'</span></div></button>';}).join(''):'<div class="card empty">لسه مفيش أجهزة بدأت تجربة مجانية</div>')+'</div>'+
       '<p class="mut">العداد يبدأ عند أول فتح ناجح للتطبيق ومزامنته مع الخدمة. تنزيل لم يُفتح لا يمكن رصده من التطبيق وحده.</p>';
     $$('[data-trial-device]',v).forEach(function(b){b.onclick=function(){detailDevice(sorted[+b.dataset.trialDevice]);};});
   }
@@ -563,7 +565,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<div id="c-days-wrap" class="' + (draft.plan === 'custom' ? '' : 'hidden') + '"><label>عدد الأيام</label><input id="c-days" type="number" min="1" value="' + draft.days + '" inputmode="numeric"></div>' +
       '<div class="grid2"><div><label>عدد التليفزيونات على الكود</label><input id="c-max" type="number" min="1" value="1" inputmode="numeric"></div><div><label>ملاحظة (مبلغ التحويل مثلاً)</label><input id="c-note"></div></div>' +
       '<details><summary>مراجعة طلب التحويل · سجّل التحصيل في الأرباح أولًا</summary><label>مرجع الطلب من واتساب</label><input class="ltr" id="c-reference" placeholder="GR-XXXXXXXXXXXXXXXX" maxlength="19"><label><input type="checkbox" id="c-received"> راجعت وصول المبلغ في حسابي وطابقته مع الباقة والعميل</label></details>' +
-      '<label>العميل يشوف إيه من البرنامج</label><div class="feats">' + featBoxes(draft.feats, 'cf') + '</div>' +
+      '<label>العميل يشوف إيه من البرنامج</label><div class="feats">' + featBoxes(effectivePro({features:draft.feats}), 'cf') + '</div>' +
       '<label>عدد الأكواد بنفس الإعدادات (١ إلى ٢٠)</label><input type="number" min="1" max="20" id="c-count" value="1">' +
       '<div class="row"><button class="btn sm" data-days="1">يوم واحد</button><button class="btn sm" data-days="7">أسبوع</button></div>' +
       '<button class="btn pri" id="c-go" style="width:100%;margin-top:14px">طلّع الكود</button>' +
@@ -590,6 +592,11 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     var sp=(S.set&&S.set.support)||{},p=(sp.plans||[]).find(function(x){return x.type===draft.plan;});
     out.textContent=p?'سعر '+(PLANS[draft.plan]||draft.plan)+': '+(p.price||'0')+' '+(p.currency||'ج.م')+(p.enabled?'':' · الباقة مخفية'):'المدة الخاصة لا ترتبط بسعر محفوظ';
   }
+  function effectivePro(l){
+    var f=l.features||{},defaults=((S.set.support||{}).tierFeatures||{}).pro||{},result={};
+    FEATURES.forEach(function(pair){var k=pair[0];result[k]=f[k]!==false&&(defaults[k]!==false||f['grant_'+k]===true);});
+    return result;
+  }
   function featBoxes(f, prefix) {
     return FEATURES.map(function (x) {
       return '<label><input type="checkbox" data-f="' + x[0] + '" class="' + prefix + '" ' + (f[x[0]] === false ? '' : 'checked') + '>' + x[1] + '</label>';
@@ -597,6 +604,16 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
   function readFeats(prefix, root) {
     var f = {}; $$('input.' + prefix, root).forEach(function (i) { f[i.dataset.f]=i.checked; }); return f;
+  }
+  function newLicenseFeatures(){
+    var f=readFeats('cf'),defaults=effectivePro({});
+    Object.keys(f).forEach(function(k){
+      if(!defaults[k]){
+        if(f[k])f['grant_'+k]=true;
+        else delete f[k];
+      }
+    });
+    return f;
   }
   var issuing = false;
   async function createCode() {
@@ -625,7 +642,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     if (draft.plan === 'custom') draft.days = days;
     var params = {
       p_plan: draft.plan, p_days: days, p_customer: name || null, p_phone: phone || null,
-      p_note: ((ref?ref+' ':'')+$('#c-note').value.trim()).trim() || null, p_features: readFeats('cf'), p_max_devices: parseInt($('#c-max').value, 10) || 1
+      p_note: ((ref?ref+' ':'')+$('#c-note').value.trim()).trim() || null, p_features: newLicenseFeatures(), p_max_devices: parseInt($('#c-max').value, 10) || 1
     };
     if(demo){
       for(var i=0;i<count;i++)S.lic.unshift({id:'demo-'+Date.now()+'-'+i,code:'DEMO-'+(S.lic.length+i+1),
@@ -667,7 +684,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function licItem(l) {
     var devs = S.dev.filter(function (d) { return d.license_id === l.id; });
     var on = devs.some(online);
-    var feats = FEATURES.filter(function (f) { return l.features && l.features[f[0]] === false; }).map(function (f) { return f[1]; });
+    var available=effectivePro(l),feats = FEATURES.filter(function (f) { return !available[f[0]]; }).map(function (f) { return f[1]; });
     return '<div class="item" data-lic="' + l.id + '"><div class="top">' +
       (on ? '<span class="dot on" title="أونلاين"></span>' : '') +
       '<span class="name">' + esc(l.customer_name || 'بدون اسم') + '</span>' + licBadge(l) +
@@ -677,7 +694,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       (l.activated_at ? '<span>اتفعّل ' + fmtDate(l.activated_at) + '</span>' : '') +
       (l.expires_at ? '<span>ينتهي ' + fmtDate(l.expires_at) + '</span>' : '') +
       '<span>تليفزيونات: ' + devs.length + ' من ' + l.max_devices + '</span>' +
-      '<span>المتاح ('+(FEATURES.length-feats.length)+') · '+esc(FEATURES.filter(x=>!l.features||l.features[x[0]]!==false).map(x=>x[1]).join('، '))+'</span>'+
+      '<span>المتاح ('+(FEATURES.length-feats.length)+') · '+esc(FEATURES.filter(x=>available[x[0]]).map(x=>x[1]).join('، '))+'</span>'+
       (feats.length ? '<span>مخفي: ' + esc(feats.join('، ')) + '</span>' : '') +
       (l.note ? '<span>' + esc(l.note) + '</span>' : '') + '</div>' +
       '<div class="acts">' +
@@ -747,11 +764,18 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     });
   }
   function featSheet(l) {
-    sheet('<h3>خدمات '+esc(l.customer_name||l.code)+'</h3><label>اسم العميل</label><input id="client-name" value="'+esc(l.customer_name||'')+'"><div class="feats">'+featBoxes(l.features||{},'ef')+'</div><p id="ef-summary"></p><div class="row"><button class="btn pri" id="ef-save">تنفيذ وإرسال</button><button class="btn" id="ef-only">حفظ فقط</button><button class="btn" data-close>إلغاء</button></div>',function(root,close){
+    sheet('<h3>خدمات '+esc(l.customer_name||l.code)+'</h3><label>اسم العميل</label><input id="client-name" value="'+esc(l.customer_name||'')+'"><div class="feats">'+featBoxes(effectivePro(l),'ef')+'</div><p id="ef-summary"></p><div class="row"><button class="btn pri" id="ef-save">حفظ وإشعار العميل بالخدمات الجديدة</button><button class="btn" data-close>إلغاء</button></div>',function(root,close){
       function describe(){var f=readFeats('ef',root),a=FEATURES.filter(x=>f[x[0]]);$('#ef-summary',root).textContent='الخدمات المفتوحة ('+a.length+') · '+a.map(x=>x[1]).join('، ');}
       root.onchange=describe;describe();
       async function save(send){
-        var f=Object.assign({},l.features||{},readFeats('ef',root)),added=FEATURES.filter(x=>f[x[0]]&&(l.features||{})[x[0]]===false).map(x=>x[1]);
+        var f=Object.assign({},l.features||{},readFeats('ef',root)),added=FEATURES.filter(x=>f[x[0]]&&!effectivePro(l)[x[0]]).map(x=>x[1]);
+        var before=effectivePro(l);
+        FEATURES.forEach(function(pair){
+          var k=pair[0];
+          if(f[k]===before[k]){if((l.features||{})[k]===undefined)delete f[k];else f[k]=l.features[k];}
+          else if(f[k])f['grant_'+k]=true;
+          else delete f['grant_'+k];
+        });
         var update={features:f,customer_name:$('#client-name',root).value.trim()||null},saved=false;
         $$('.btn',root).forEach(b=>b.disabled=true);
         try{
@@ -762,7 +786,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         }catch(e){if(saved){close();toast('تم الحفظ لكن تعذر إرسال الإشعار');load();}else err(e);}
         finally{$$('.btn',root).forEach(b=>b.disabled=false);}
       }
-      $('#ef-save',root).onclick=()=>save(true);$('#ef-only',root).onclick=()=>save(false);
+      $('#ef-save',root).onclick=()=>save(true);
     });
   }
   // ------------------------------------------------------------ tvs
@@ -1099,7 +1123,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
 
   // ------------------------------------------------------------ support inbox
-  var supportFilter='all', supportQuery='';
+  var supportFilter='unread', supportQuery='';
   var workflowLabels={new:'جديدة',working:'جاري العمل',resolved:'تم الحل'};
   function threadState(g){
     var saved=(S.set.support_workflow||{})[g.key];
@@ -1153,9 +1177,9 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       .then(finish).catch(err);
   }
   function markThreadEntry(e,done) {
-    function finish(){var f=S.fb.find(function(x){return x.id===e.id;});if(f)f.handled=true;toast('اتعلّمت كمراجعة');render();done();}
+    function finish(){var f=S.fb.find(function(x){return x.id===e.id;});if(f)f.handled=true;toast('تم تحديد الرسالة كمقروءة');render();done();}
     if(demo){finish();return;}
-    q(sb.from('feedback').update({handled:true}).eq('id',e.id)).then(finish).catch(err);
+    q(sb.from('feedback').update({handled:true}).eq('id',e.id).select('id').single()).then(finish).catch(err);
   }
   function conversationGroup(key) {
     var g=supportGroups().find(function(x){return x.key===key;});
@@ -1172,14 +1196,14 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           '</b><small class="mut">'+fmtStamp(e.at)+'</small></div>'+
           (e.title?'<b>'+esc(e.title)+'</b>':'')+(e.rating?'<div class="stars">★ '+esc(e.rating)+' / 5</div>':'')+
           '<p>'+esc(e.body)+'</p><div class="acts">'+
-          (e.kind==='feedback'&&!e.handled?'<button class="btn sm" data-review="'+i+'">تمت المراجعة</button>':'')+
+          (e.kind==='feedback'&&!e.handled?'<button class="btn sm" data-review="'+i+'">تحديد كمقروءة</button>':'')+
           '<button class="btn sm bad" data-delete-entry="'+i+'">مسح الرسالة</button></div></div>';
       }).join('')+'</div><div class="acts">'+(g.device?'<button class="btn pri" data-thread-reply>رد على الجهاز</button>':'')+
       '<button class="btn" data-close>إغلاق</button></div>',function(w,close){
         function reopen(){close();conversationGroup(key);}
         $('[data-thread-state]',w).onchange=function(){setThreadState(key,this.value,reopen);};
         $$('[data-delete-entry]',w).forEach(function(b){b.onclick=function(){removeThreadEntry(g.entries[+b.dataset.deleteEntry],reopen);};});
-        $$('[data-review]',w).forEach(function(b){b.onclick=function(){markThreadEntry(g.entries[+b.dataset.review],reopen);};});
+        $$('[data-review]',w).forEach(function(b){b.onclick=function(){markThreadEntry(g.entries[+b.dataset.review],close);};});
         var reply=$('[data-thread-reply]',w);if(reply)reply.onclick=function(){close();msgSheet(g.device);};
       });
   }
@@ -1189,13 +1213,14 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       stat(s.rating_count||0,'عدد التقييمات')+stat(S.fb.filter(function(f){return !f.handled;}).length,'تحتاج مراجعة')+
       '</div><h2>صندوق الدعم الفني</h2><div class="card">'+
       '<div class="grid2"><div><label>بحث</label><input id="support-q" placeholder="اسم أو نص الرسالة" value="'+esc(supportQuery)+'"></div>'+
-      '<div><label>عرض</label><select id="support-filter"><option value="all">كل المحادثات</option>'+
+      '<div><label>عرض</label><select id="support-filter"><option value="unread">غير المقروءة</option><option value="all">كل المحادثات</option>'+
       '<option value="new">جديدة</option><option value="working">جاري العمل</option><option value="resolved">تم الحل</option><option value="sent">بها ردود من الدعم</option></select></div></div></div>'+
       '<div id="support-list" class="list" style="margin-top:12px"></div>'+
       '<p class="mut">القائمة تعرض أحدث الرسايل المحمّلة في اللوحة.</p>';
     function draw(){
       var qtext=supportQuery.trim().toLowerCase();
       var groups=supportGroups().filter(function(g){
+        if(supportFilter==='unread'&&!g.fresh)return false;
         if(workflowLabels[supportFilter]&&threadState(g)!==supportFilter)return false;
         if(supportFilter==='sent'&&!g.entries.some(function(e){return e.kind==='message';}))return false;
         return !qtext||(g.name+' '+g.entries.map(function(e){return e.body+' '+(e.phone||'');}).join(' ')).toLowerCase().indexOf(qtext)>=0;
@@ -1262,10 +1287,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<label>مواعيد يومية اختيارية (مثال 09:00, 15:30)</label><input id="promo-times" class="ltr" value="'+esc(prm.times||'')+'" placeholder="09:00, 15:30">'+
       '<label>مكان الإعلان</label><select id="promo-position">'+[['bottom-left','أسفل الشمال'],['bottom-right','أسفل اليمين'],['top-left','أعلى الشمال'],['top-right','أعلى اليمين'],['top-center','أعلى المنتصف']].map(function(x){return '<option value="'+x[0]+'" '+((prm.position||'bottom-left')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>'+
       '<p class="mut">المواعيد حسب ساعة الجهاز، وتقدر تجمع بين التكرار الدوري ومواعيد يومية. الإعدادات تُرسل للأجهزة مع مزامنتها القادمة.</p></section>'+
-      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◷</span><div><h3>التجربة المجانية حسب المنصة</h3><p class="mut">تجربة ٣ أيام لكل منصة، بما فيها نسخة Android Mirror.</p></div></div>'+
+      '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◷</span><div><h3>التجربة المجانية حسب المنصة</h3><p class="mut">حدّد مدة التجربة والمنصات المؤهلة، بما فيها نسخة Android Mirror.</p></div></div>'+
       '<div class="settings-switches"><label><input type="checkbox" id="trial-enabled" '+(trial.enabled?'checked':'')+'> تفعيل سياسة التجربة المجانية</label><label><input type="checkbox" id="trial-tizen" '+((trial.platforms||[]).includes('tizen')?'checked':'')+'> تليفزيونات Samsung / Tizen</label><label><input type="checkbox" id="trial-android" '+((trial.platforms||[]).includes('android')?'checked':'')+'> Android، بما فيه Mirror</label><label><input type="checkbox" id="trial-ios" '+((trial.platforms||[]).includes('ios')?'checked':'')+'> iPhone / iPad</label><label><input type="checkbox" id="trial-web" '+((trial.platforms||[]).includes('web')?'checked':'')+'> الويب / PWA</label></div>'+
-      '<label>مدة التجربة</label><select id="trial-days">'+[1,3,7,14,30].map(function(n){return '<option value="'+n+'" '+(Number(trial.days||3)===n?'selected':'')+'>'+n+(n===1?' يوم':' أيام')+'</option>';}).join('')+'</select>'+
-      '<label>مصدر التثبيت المؤهل</label><select id="trial-scope"><option value="platform">كل مصادر المنصات المختارة</option><option value="play" '+(trial.scope==='play'?'selected':'')+'>Google Play فقط على Android</option></select><p class="mut">تبدأ الأيام الثلاثة بعد أول فتح ومزامنة ناجحة، ونسخة Mirror تُسجل كـ Android. إعادة التنزيل بعد انتهاء التجربة لا تعيد العداد. التنزيل الذي لم يفتح التطبيق لا يمكن رصده من التطبيق وحده.</p><button class="btn pri" id="trial-save">حفظ الإعدادات</button></section>'+
+      '<label>مدة التجربة</label><select id="trial-days"><option value="0" '+(trial.unlimited?'selected':'')+'>غير محدودة</option>'+[1,3,7,14,30].map(function(n){return '<option value="'+n+'" '+(!trial.unlimited&&Number(trial.days||3)===n?'selected':'')+'>'+n+(n===1?' يوم':' أيام')+'</option>';}).join('')+'</select>'+
+      '<label>مصدر التثبيت المؤهل</label><select id="trial-scope"><option value="platform">كل مصادر المنصات المختارة</option><option value="play" '+(trial.scope==='play'?'selected':'')+'>Google Play فقط على Android</option></select><p class="mut">التغيير للتجارب الجديدة فقط. تبدأ التجربة بعد أول فتح ومزامنة ناجحة، ونسخة Mirror تُسجل كـ Android. إعادة التنزيل بعد انتهاء التجربة لا تعيد العداد. التنزيل الذي لم يفتح التطبيق لا يمكن رصده من التطبيق وحده.</p><h3>الخدمات حسب النسخة</h3><p class="mut">التجربة تتبع Free. الاشتراك النشط يتبع Pro. التعديل يظهر بعد المزامنة للخدمات المدعومة على الجهاز.</p>'+['free','pro'].map(function(k){return '<h4 dir="ltr">'+(k==='free'?'Free':'Pro')+'</h4><div class="feats">'+featBoxes((sp.tierFeatures||{})[k]||{},'tier-'+k)+'</div>';}).join('')+'<button class="btn pri" id="trial-save">حفظ الإعدادات</button></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◉</span><div><h3>معاينة التواصل والدفع</h3><p class="mut">معاينة لما سيراه المستخدم.</p></div></div><div id="contact-preview"></div><div id="payment-preview"></div></section>'+
       '<section class="card settings-card"><div class="settings-head"><span class="settings-icon">◇</span><div><h3>باقات الاشتراك</h3><p class="mut">الكروت المخفية أو من غير سعر مش هتظهر في صفحة الدعم.</p></div></div>'+
       '<div class="list">'+plans+'</div><h3>معاينة الكروت</h3><div class="plan-grid" id="plan-preview"></div>'+
@@ -1277,7 +1302,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
 
     var grid=v.querySelector('.settings-grid'),cards=Array.from(grid.querySelectorAll(':scope > .settings-card'));
     var tabs=document.createElement('div');tabs.className='setting-nav';grid.before(tabs);
-    const pendingSections=new Set();function changed(i){pendingSections.add(i);settingsDirty=true}grid.addEventListener('input',e=>{let i=cards.indexOf(e.target.closest('.settings-card'));changed(i===2?1:i)});var groups=[['التواصل',[0,4]],['البث والإعلانات',[1,2]],['التجربة والباقات',[3,5]],['الحساب',[6]]];
+    const pendingSections=new Set();function changed(i){pendingSections.add(i);settingsDirty=true}grid.addEventListener('input',e=>{let i=cards.indexOf(e.target.closest('.settings-card'));changed(i===2?1:i)});var groups=[['التواصل',[0,4]],['البث والإعلانات',[1,2]],['التجربة والخدمات والباقات',[3,5]],['الحساب',[6]]];
     function selectGroup(idx){
       cards.forEach(function(card,i){card.hidden=groups[idx][1].indexOf(i)<0});
       Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',i===idx?'true':'false')});
@@ -1303,7 +1328,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         price:$('[data-price]',el).value.trim(),currency:'ج.م',details:$('[data-details]',el).value.trim()};});
     }
     function readSupport(){return Object.assign({},sp,{name:$('#s-name').value.trim(),phone:$('#s-phone').value.trim(),
-      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{image:customLogo,enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},freeTrial:{policyRevision:1,scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,days:Number($('#trial-days').value),platforms:['tizen','android','ios','web'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
+      whatsapp:$('#s-wa').value.trim(),text:$('#s-text').value.trim(),instapay:$('#s-instapay').value.trim(),playbackBrand:{image:customLogo,enabled:$('#s-brand-enabled').checked,logo:$('#s-brand-logo').checked,name:$('#s-brand-name').checked,tickerText:$('#ticker-copy').value.trim(),tickerMode:$('#ticker-mode').value,ticker:$('#s-brand-ticker').checked,position:$('#s-brand-position').value,text:$('#s-brand-text').value.trim().slice(0,120)},promotion:{enabled:$('#promo-enabled').checked,inPlayer:$('#promo-in-player').checked,text:$('#promo-text').value.trim().slice(0,160),username:$('#promo-user').value.trim().replace(/^@/,''),intervalMinutes:Number($('#promo-interval').value),durationSeconds:Number($('#promo-duration').value),times:$('#promo-times').value.trim(),position:$('#promo-position').value,platforms:['youtube','tiktok','facebook'].filter(function(k){return $('#promo-'+k).checked;})},tierFeatures:{free:readFeats("tier-free",v),pro:readFeats("tier-pro",v)},freeTrial:{policyRevision:1,scope:$('#trial-scope').value,enabled:$('#trial-enabled').checked,unlimited:$('#trial-days').value==='0',days:Number($('#trial-days').value)||3,platforms:['tizen','android','ios','web'].filter(function(k){return $('#trial-'+k).checked;})},plans:readPlans()});}
     function preview(){
       var s=readSupport(),brand=s.playbackBrand;
       $('.preview-brand').hidden=!brand.enabled;
@@ -1378,7 +1403,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#settings-refresh').onclick=function(){if(settingsDirty&&!confirm('تجاهل التغييرات غير المحفوظة؟'))return;load();};
     apply.onclick=$('#trial-save').onclick=$('#s-save').onclick=$('#plans-save').onclick = function () {
       var support=readSupport(),policy=support.freeTrial;
-      const keys=this===apply?['playbackBrand','promotion']:this.id==='trial-save'?['freeTrial']:this.id==='plans-save'?['plans']:['name','phone','whatsapp','text','instapay'];
+      const keys=this===apply?['playbackBrand','promotion']:this.id==='trial-save'?['freeTrial','tierFeatures']:this.id==='plans-save'?['plans']:['name','phone','whatsapp','text','instapay'];
       if((keys.some(k=>sp[k]?.enabled&&!support[k]?.enabled)||(keys.includes('plans')&&support.plans.some(p=>!p.enabled&&sp.plans?.some(q=>q.type===p.type&&q.enabled))))&&!confirm('تأكيد إيقاف الخدمة المحددة؟'))return;
       if(keys.includes('freeTrial')&&policy.enabled && (!policy.platforms.length || (policy.scope==='play' && policy.platforms.join()!=='android')))return toast('اختار منصة للتجربة. لمصدر Google Play اختار Android وحده.');
       if(keys.includes('plans')&&support.plans.some(function(p){return p.enabled&&(p.price===''||!Number.isFinite(Number(p.price))||Number(p.price)<0);}))
@@ -1387,7 +1412,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         { key: 'support', value: support },
         { key: 'lock_text', value: $('#s-lock').value.trim() }
       ];
-      if(demo){rows.forEach(function(r){S.set[r.key]=r.value;});toast('اتحفظ في العرض المحلي');render();return;}
+      if(demo){rows.forEach(function(r){S.set[r.key]=r.value;});settingsDirty=false;toast('اتحفظ في العرض المحلي');render();return;}
       var patch={};keys.forEach(function(k){patch[k]=support[k];});
       var btn=this;btn.disabled=true;
       saveSupportPatch(patch).then(function(){

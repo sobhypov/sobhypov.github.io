@@ -28,8 +28,22 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  var links=JSON.parse(JSON.stringify(old.links||[])),linkBox=e('div');sec.append(linkBox);
  var devices={all:'كل المنصات',android:'أندرويد',ios:'iOS',web:'الويب',free:'سامسونج Free',pro:'سامسونج Pro',lg:'LG'};
  function changed(){sec.dispatchEvent(new Event('input',{bubbles:true}))}
+ sec.append(e('p','احفظ الحملات لتفعيل تتبع QR للعروض القديمة. يُحسب فتح الرابط من الموبايل مرة في الجلسة لكل عرض، بدون احتساب نقرة إعلانية.'));
+ function trackedLinks(){
+   links.forEach(function(x){
+     if(!x.qrId && ['all','free','pro','lg'].includes(x.platform||'all'))
+       x.qrId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+   });
+   return JSON.parse(JSON.stringify(links));
+ }
  function row(x){
    var r=e('fieldset');r.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin-block:12px';
+   if(x.qrId&&db){
+     var count=e('legend','جارٍ تحميل فتحات QR…');r.append(count);
+     db.from('market_qr_counts').select('opens').eq('campaign',x.qrId).maybeSingle().then(function(result){
+       count.textContent=result.error?'تعذر تحميل إحصاء QR':'مرات فتح QR من التلفزيون · '+(result.data?result.data.opens:0);
+     });
+   }
    function input(label,key,type){
      var l=e('label',label),n=e(type==='select'?'select':'input');l.append(n);r.append(l);
      if(type==='select')Object.keys(devices).forEach(function(k){var o=e('option',devices[k]);o.value=k;n.append(o)});
@@ -39,6 +53,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
        var d=new Date(x[key]);if(x[key]&&isFinite(d))n.value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
      }else n.value=x[key]||(type==='select'?'all':'');
      n.oninput=function(){
+       if(key==='url'&&x.url!==n.value.trim())delete x.qrId;
        if(type==='datetime-local'){if(n.value)x[key]=new Date(n.value).toISOString();else delete x[key]}
        else x[key]=type==='checkbox'?n.checked:n.value.trim();
      };
@@ -112,7 +127,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  sec.addEventListener('input',function(ev){if(ev.target!==sec&&!linkBox.contains(ev.target))otherDirty=true});
  saveLinks.onclick=async function(){
    if(!validCampaigns())return;
-   var nextCommerce=Object.assign({},old,{links:JSON.parse(JSON.stringify(links))});
+   var nextCommerce=Object.assign({},old,{links:trackedLinks()});
    sec.inert=true;saveLinks.disabled=true;
    try{
      await save({commerce:nextCommerce},{commerce:JSON.stringify(old)});
@@ -137,7 +152,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
   if(old.ads?.enabled&&!ads.checked&&!confirm('إيقاف إعلانات الويب؟'))return;
   if(ads.checked&&(publisher.value.trim()!=='ca-pub-8107419609769991'||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
   if(!validCampaigns())return;
-  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{android:mobile.checked,audience:audience.value,enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:JSON.parse(JSON.stringify(links))};
+  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{android:mobile.checked,audience:audience.value,enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:trackedLinks()};
   sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});delete sec.dataset.commerceDirty;old=commerce;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
  v.append(sec);
