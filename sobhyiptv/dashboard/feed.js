@@ -79,14 +79,14 @@ async function resume(session){
 }
 window.GrintaFeed=function(root,month,db){
  const box=document.createElement('article');box.className='card feed';
- box.innerHTML='<h3>تقارير المنصات</h3><p>تقديرات منفصلة عن الدفعات المحصّلة. مفيش إضافة تلقائية لدفتر الحركات.</p><div class="revgrid"><section><small>Google · الشهر المختار</small><h4>AdSense · الموقع</h4><output id="gsite">غير متصل</output><h4>AdMob · أندرويد</h4><output id="gapp">غير متصل</output><p id="gs" role="status"></p><button class="btn sm" id="connectG">ربط جوجل للقراءة</button> <button class="btn sm" id="refreshG" hidden>تحديث</button> <button class="btn sm" id="stopG" hidden>إنهاء الجلسة</button></section><section><small>أمازون مصر · فترة الملف فقط</small><h4>عمولة GRINTA</h4><output id="am">لم يتم اختيار تقرير</output><p>من تقرير Commissions اختر Tracking ID وCSV بالجنيه. اختر الملف غير المضغوط هنا. الملف يظل على جهازك. لمتابعة أحدث ملف في مجلد مخصص، استخدم اسمًا فيه Tracking-ID أو grintapro-21. يتم عرض أحدث تقرير فقط دون جمع النسخ المكررة.</p><button class="btn sm" id="pickA">اختيار تقرير أمازون</button> <button class="btn sm" id="folderA" hidden>متابعة مجلد التقارير</button> <button class="btn sm" id="clearA" hidden>إلغاء المتابعة</button><p id="as" role="status"></p></section></div></article>';
+ box.innerHTML='<h3>تقارير المنصات</h3><p>تقديرات منفصلة عن الدفعات المحصّلة. مفيش إضافة تلقائية لدفتر الحركات.</p><div class="revgrid"><section><small>فحص Google المباشر · جلسة مؤقتة</small><h4>AdSense · الموقع</h4><output id="gsite">الجلسة المحلية غير متصلة</output><h4>AdMob · أندرويد</h4><output id="gapp">الجلسة المحلية غير متصلة</output><p id="gs" role="status"></p><button class="btn sm" id="connectG">ربط جوجل للقراءة</button> <button class="btn sm" id="refreshG" hidden>تحديث</button> <button class="btn sm" id="stopG" hidden>إنهاء الجلسة</button></section><section><small>أمازون مصر · آخر ملف محلي</small><h4>عمولة GRINTA</h4><output id="am">لم يتم اختيار تقرير</output><p>من تقرير Commissions اختر Tracking ID وCSV بالجنيه. اختر الملف غير المضغوط هنا. الملف يظل على جهازك. لمتابعة أحدث ملف في مجلد مخصص، استخدم اسمًا فيه Tracking-ID أو grintapro-21. المتابعة تلقائية للملفات الموجودة فقط ولا تنزّل التقارير من أمازون.</p><button class="btn sm" id="pickA">اختيار تقرير أمازون</button> <button class="btn sm" id="folderA" hidden>متابعة مجلد التقارير</button> <button class="btn sm" id="clearA" hidden>إلغاء المتابعة</button><p id="as" role="status"></p></section></div></article>';
  root.querySelector('#revsums').after(box);
  const q=id=>box.querySelector('#'+id);
  const currency=(n,c)=>n===null?'لا توجد بيانات للفترة':new Intl.NumberFormat('ar-EG',{style:'currency',currency:c,maximumFractionDigits:4}).format(n);
  let session='',owner='',cachedFolder=null;
  let folder=null;let token='',until=0,seq=0,handle=null,revision=0,stamp=0,selected=null;
  function disconnect(){
-  grForgetGoogle();seq++;token='';until=0;q('gsite').textContent=q('gapp').textContent='غير متصل';
+  grForgetGoogle();seq++;token='';until=0;q('gsite').textContent=q('gapp').textContent='الجلسة المحلية غير متصلة';
   q('refreshG').hidden=q('stopG').hidden=true;q('connectG').hidden=false;
  }
  const scopes='https://www.googleapis.com/auth/adsense.readonly https://www.googleapis.com/auth/admob.report';
@@ -175,6 +175,7 @@ window.GrintaFeed=function(root,month,db){
     const auth=(await db.auth.getSession()).data.session;
     if(!auth||!box.isConnected)return;
     owner=auth.user.id;
+    window.GrintaCloudReports?.(box,db,month,owner,clientId,scopes,currency).catch(()=>{});
     const payload=JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
     if(payload.session_id)session=owner+'/'+payload.session_id;
     const c=session&&await resume(session);
