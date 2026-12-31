@@ -18,9 +18,13 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  egp[k]=price('سعر الجنيه',p.price);usd[k]=price('سعر الدولار',(old.usd||{})[k]);
  });
 
- section('إعلانات الويب','يتطلب حسابًا مقبولًا وإعداد موافقة الزائر.');
- var ad=old.ads||{},ads=field('تفعيل AdSense على الويب بعد الموافقة',ad.enabled,'checkbox'),publisher=field('Publisher ID · ca-pub-…',ad.publisher),slot=field('Ad slot ID',ad.slot);
- sec.append(e('h3','حملات سوق جرينتا'),e('p','حتى ٨ عروض بالترتيب. التوقيت حسب جهازك. اترك التاريخ فارغًا لعرض مستمر. أمازون مصر للويب فقط. اختر الويب وأضف رابطًا مباشرًا بمعرّف grintapro-21.'));
+ section('إعلانات Google','AdSense للويب بعد القبول وإعداد الموافقة، وAdMob لتطبيق أندرويد المعتمد. السلايد شو له اختيار مستقل في إعدادات العروض.');
+ var ad=old.ads||{},ads=field('تفعيل AdSense على الويب بعد الموافقة',ad.enabled,'checkbox'),publisher=field('Publisher ID · ca-pub-…',ad.publisher||'ca-pub-8107419609769991'),slot=field('Ad slot ID',ad.slot);
+ var mobile=field('تفعيل AdMob على أندرويد',ad.android!==false,'checkbox');
+ var audience=e('select'),label=e('label','مين يشوف إعلانات Google؟');
+ [['free','Free فقط'],['paid','Pro فقط'],['all','Free وPro']].forEach(function(x){var o=e('option',x[1]);o.value=x[0];audience.append(o)});
+ audience.value=ad.audience||'free';label.append(audience);group.append(label);
+ sec.append(e('h3','حملات سوق جرينتا'),e('p','يتم إبراز حملة متاحة كل ١٥ ثانية تلقائيًا من بين ٨ عروض. تعديل حملة لا يوقف باقي الحملات. التوقيت حسب جهازك. اترك التاريخ فارغًا لعرض مستمر. أمازون مصر للويب فقط. اختر الويب وأضف رابطًا مباشرًا بمعرّف grintapro-21.'));
  var links=JSON.parse(JSON.stringify(old.links||[])),linkBox=e('div');sec.append(linkBox);
  var devices={all:'كل المنصات',android:'أندرويد',ios:'iOS',web:'الويب',free:'سامسونج Free',pro:'سامسونج Pro',lg:'LG'};
  function changed(){sec.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -131,9 +135,9 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
   }
   var prices={};for(var k in usd){var n=Number(usd[k].value);if(usd[k].value!==''&&(!Number.isFinite(n)||n<=0||!usd[k].validity.valid)){status.textContent='راجع أسعار الدولار';return}if(n>0)prices[k]=n}
   if(old.ads?.enabled&&!ads.checked&&!confirm('إيقاف إعلانات الويب؟'))return;
-  if(ads.checked&&(!/^ca-pub-\d{16}$/.test(publisher.value.trim())||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
+  if(ads.checked&&(publisher.value.trim()!=='ca-pub-8107419609769991'||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
   if(!validCampaigns())return;
-  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:JSON.parse(JSON.stringify(links))};
+  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{android:mobile.checked,audience:audience.value,enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:JSON.parse(JSON.stringify(links))};
   sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});delete sec.dataset.commerceDirty;old=commerce;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
  v.append(sec);

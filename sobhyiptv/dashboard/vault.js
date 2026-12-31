@@ -21,7 +21,7 @@ window.bankPanel=function(v,db,dirty){
  const valid=validIban;
  const panel=document.createElement('section');
  panel.className='card commerce vault';
- panel.innerHTML='<h3>خزنة التحويل البنكي</h3><p>خاصة بحسابك. لا تُنشر مع الأسعار. أرسل تعليمات الاستلام للعميل بنفسك عند الطلب. لا تحفظ رمز البطاقة أو رقمها أو كلمة سر البنك.</p><p>احتفظ بعبارة فتح الخزنة في مكان آمن. لا يمكن استعادتها. تُغلق بعد دقيقتين من الخمول أو عند إخفاء الصفحة.</p><label>عبارة مستقلة من ١٢ حرفًا على الأقل<input type="password" autocomplete="new-password" maxlength="256"></label><button class="btn" disabled>فتح الخزنة</button><div hidden></div><p role="status"></p>';
+ panel.innerHTML='<h3>خزنة التحويل البنكي</h3><p>خاصة بحسابك. لاستلام أرباح Google وأمازون، أضف حساب الاستلام داخل كل منصة من روابط مركز الأرباح. حفظ البيانات هنا لا يغيّر وجهة الدفع. لا تُنشر مع الأسعار. أرسل تعليمات الاستلام للعميل بنفسك عند الطلب. لا تحفظ رمز البطاقة أو رقمها أو كلمة سر البنك.</p><p>احتفظ بعبارة فتح الخزنة في مكان آمن. لا يمكن استعادتها. تُغلق بعد دقيقتين من الخمول أو عند إخفاء الصفحة.</p><label>عبارة مستقلة من ١٢ حرفًا على الأقل<input type="password" autocomplete="new-password" maxlength="256"></label><button class="btn" disabled>فتح الخزنة</button><div hidden></div><p role="status"></p>';
  v.append(panel);
  const pass=panel.querySelector('input'),unlock=panel.querySelector('button'),box=panel.querySelector('div'),status=panel.querySelector('[role]');
  const say=s=>status.textContent=s;
@@ -130,7 +130,13 @@ window.grVerify=async function(db,host,enroll,done){
      try{
       const r=await check(api.enroll({factorType:'totp',friendlyName:'GRINTA '+Date.now()}));
       factor={id:r.id};const image=el('img');image.alt='امسح الرمز بتطبيق المصادقة على هاتفك ولا تشاركه';image.width=208;
-      image.src=r.totp.qr_code;
+      const uri=new URL(r.totp.uri);
+      if(uri.protocol!=='otpauth:'||uri.hostname!=='totp'||!uri.searchParams.get('secret'))throw Error();
+      const qr=qrcode(0,'M');qr.addData(uri.href);qr.make();
+      image.src=qr.createDataURL(8,32);
+      image.style.cssText='display:block;width:min(100%,320px);height:auto;image-rendering:pixelated;background:white;margin:12px auto';
+      image.draggable=false;
+      image.alt='افتح Google Authenticator أو Microsoft Authenticator واختر إضافة حساب ثم مسح رمز QR. كاميرا الهاتف العادية قد تعرض نصًا. لا تشارك الرمز.';
       action.replaceWith(el('p',image.alt),image);prompt();
      }catch{status.textContent='تعذّر بدء الربط. حاول مرة أخرى.';action.disabled=false}
     };
