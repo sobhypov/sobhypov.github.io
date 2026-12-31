@@ -29,11 +29,12 @@ async function team(root,db){
  list(log,['وقت القاهرة','المسؤول','الجدول','العملية','السجل','الحقول'],(result.history||[]).map(x=>[date(x.ts),x.email||'حساب سابق',x.entity,({INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'})[x.op],x.ref,(x.fields||[]).join(' · ')]))
 }
 async function inbox(root,db){
- const items=await call(db,'ops_inbox');root.replaceChildren();
+ const items=await call(db,'ops_inbox'),cases=await call(db,'center_queue')||{};
+ items?.sort((a,b)=>Number(!!cases[b.id]?.mine)-Number(!!cases[a.id]?.mine)||Number(cases[b.id]?.priority==='urgent')-Number(cases[a.id]?.priority==='urgent'));root.replaceChildren();
  put(root,'h2','وارد الدعم');put(root,'p','حتى ١٠٠ رسالة نصية · غير المقروء أولًا · القراءة مشتركة مع المالك');
  for(const f of items||[]){
  const card=block(root,date(f.created_at)+' · '+(f.handled?'مقروءة':'جديدة'));
- put(card,'p',f.comment);
+ const ci=cases[f.id];if(ci)put(card,'small',[ci.mine?'مُسند إليك':ci.assigned?'مُسند لزميل':'غير مُسند',ci.priority==='urgent'?'عاجل':'عادي',ci.kind,ci.memo].filter(Boolean).join(' · '));put(card,'p',f.comment);
  if(f.first_reply)put(card,'small','أول رد مسجّل · '+date(f.first_reply));
  if(!f.handled)btn(card,'تحديد كمقروءة',async()=>{await call(db,'ops_inbox',{p_id:f.id,p_action:'read'});await inbox(root,db)});
  if(f.can_reply){const group=put(card,'details');put(group,'summary','الرد على الجهاز');const text=put(group,'textarea');text.maxLength=600;text.placeholder='نص الرد';
