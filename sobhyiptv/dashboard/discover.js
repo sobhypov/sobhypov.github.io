@@ -1,0 +1,53 @@
+/* Shared with the dashboard. A missing list enables defaults; an empty list is intentional. */
+window.GrintaDiscover=(function(){
+ var cards=[
+  {id:'radio',feature:'radio',name:'الراديو',text:'من القاهرة للعالم العربي، اختار محطتك المفضلة',action:'استكشف الإذاعات'},
+  {id:'cairo',feature:'radio',name:'إذاعة القرآن الكريم',text:'اسمع إذاعة القرآن الكريم من القاهرة على الراديو',action:'افتح إذاعات القرآن'},
+  {id:'quran',feature:'quran',name:'القرآن الكريم',text:'اختار القارئ والسورة واسمع التلاوة بصوتك المفضّل',action:'اختار قارئ'},
+  {id:'stories',feature:'stories',name:'قصص الأنبياء',text:'من قصة نوح لباقي قصص الأنبياء، اختار قصة واسمعها',action:'استكشف القصص'}
+ ];
+ function list(cfg,tier){
+  var ids=cfg.discover&&cfg.discover[tier];
+  return cards.filter(function(c){return !Array.isArray(ids)||ids.indexOf(c.id)>=0;});
+ }
+ function allowed(c){
+  return window.Cloud&&Cloud.allowed&&Cloud.allowed(c.feature)&&
+    !document.body.classList.contains('family-kids')&&!(window.FamilyProfiles&&
+     ((FamilyProfiles.isKids&&FamilyProfiles.isKids())||(FamilyProfiles.childMode&&FamilyProfiles.childMode())))&&
+     !(window.Kids&&Kids.active&&Kids.active());
+ }
+ function mix(existing,cfg,license){
+  if(!license||license.state!=='active')return existing;
+  var trial=!!license.trial, extra=list(cfg,trial?'free':'pro').filter(allowed).map(function(c){
+    return {discover:c.id,text:c.text,caption:(trial?'جرّب GRINTA Free':'اكتشف GRINTA Pro')+' · '+c.name};
+  });
+  var result=[];
+  for(var i=0;i<Math.max(extra.length,existing.length);i++){
+   if(extra[i])result.push(extra[i]);
+   if(existing[i])result.push(existing[i]);
+  }
+  return result;
+ }
+ function art(id,cls){
+  var idx=cards.findIndex(function(c){return c.id===id});if(idx<0)return null;
+  var box=document.createElement('div'),photo=document.createElement('div');
+  box.className=cls||'';box.setAttribute('role','img');box.setAttribute('aria-label',cards[idx].name);
+  box.style.cssText='position:relative;overflow:hidden;width:100%;isolation:isolate;'+(cls?'aspect-ratio:1.65':'height:222px');
+  photo.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;min-height:100%;aspect-ratio:1.5;background-image:url(art/grinta-discover.webp);background-size:204% 204%;background-position:'+(idx%2?'99%':'1%')+' '+(idx>=2?'99%':'1%');
+  box.appendChild(photo);return box;
+ }
+ function link(slide,tv){
+  var c=cards.find(function(x){return x.id===slide.discover});
+  var b=document.createElement('button');b.type='button';b.textContent=c.action+' ←';b.className='discover-open';
+  b.style.cssText='background:#ffda71;color:#132335;border:0;padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:bold;width:fit-content;font-size:'+(tv?'21px':'15px');
+  function open(){
+    if(!allowed(c))return;
+    if(tv)App.go(c.feature==='radio'?'radio':'devotional',{section:c.id});
+    else if(c.feature==='radio')GrintaRadio.page(c.id==='radio'?'egypt':'quran');
+    else GrintaMobileDaily.open('dev','',c.id);
+  }
+  if(tv&&window.Nav)Nav.make(b,open);else b.onclick=open;
+  return b;
+ }
+ return {cards:cards,list:list,mix:mix,art:art,link:link};
+})();
