@@ -24,7 +24,7 @@ window.GrintaRevenue=async function(v,db,s,dirty,devices){
 <div class="card"><h3>دفتر الحركات</h3><div id="revrows"></div></div></section>`;
  const root=v.querySelector('.rev'),q=id=>root.querySelector('#rev'+id),month=q('month'),filter=q('source'),form=q('form'),status=q('status');
  const now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
- month.value=today.slice(0,7);if(db&&window.GrintaFeed)window.GrintaFeed(root,month);form.elements.booked.defaultValue=today;
+ month.value=today.slice(0,7);if(db&&window.GrintaFeed)window.GrintaFeed(root,month,db);form.elements.booked.defaultValue=today;
  for(let k in sources)for(let sel of [filter,form.elements.source])sel.add(new Option(sources[k],k));
  const f=form.elements;
  f.recipient.add(new Option('اختر الجهاز بالرقم',''));for(let d of devices)f.recipient.add(new Option(d.label,d.id));

@@ -1391,7 +1391,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       }).then(function(){Object.assign(sp,patch);pendingSections.delete(keys.includes('name')?0:keys.includes('plans')?5:keys.includes('freeTrial')?3:1);settingsDirty=pendingSections.size>0;toast('اتحفظ القسم على الخادم. الأجهزة هتتحدث مع المزامنة.');})
       .catch(function(e){toast(e.message||'تعذّر تأكيد حفظ الإعدادات');}).finally(function(){btn.disabled=false;});
     };
-    $('#s-out').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+    $('#s-out').onclick = function () { window.grForgetGoogle?.();sb.auth.signOut().then(function () { location.reload(); }); };
   }
 
   // ------------------------------------------------------------ ui helpers
