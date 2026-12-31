@@ -13,6 +13,15 @@ window.GrintaCloudReports=async function(box,db,month,owner,clientId,scopes,curr
  panel.dir='rtl';
  panel.innerHTML='<h4>المزامنة السحابية · كل ساعة</h4><p role="status"></p><div data-results></div><button type="button" class="btn sm" data-setup>استيراد إعداد Google من JSON</button> <button type="button" class="btn sm" data-link>تفويض التحديث التلقائي للقراءة</button> <button type="button" class="btn sm" data-sync>تحديث الآن</button> <button type="button" class="btn sm" data-stop>إيقاف المزامنة السحابية</button>';
  box.querySelector('.revgrid').before(panel);
+ const local=box.querySelector('#connectG')?.closest('section');
+ let details;
+ if(local){
+  details=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent='فحص مباشر اختياري لشهر آخر';
+  summary.style.cursor='pointer';
+  details.append(summary,...Array.from(local.childNodes));local.append(details);
+ }
  const q=k=>panel.querySelector('[data-'+k+']'),note=panel.querySelector('p');
  let seq=0,busy=false;
  function buttons(){
@@ -23,6 +32,9 @@ window.GrintaCloudReports=async function(box,db,month,owner,clientId,scopes,curr
  }
  async function display(){
   const id=++seq,period=month.value;
+  if(details&&!status.connected)details.open=true;
+  if(details&&status.connected&&details.dataset.linked!=='yes'){details.open=false;details.dataset.linked='yes'}
+  if(details&&!status.connected)delete details.dataset.linked;
   buttons();q('results').replaceChildren();
   if(!status.connected){
    note.textContent=status.configured?'بانتظار موافقتك مرة واحدة من حساب جوجل.':'استورد ملف عميل GRINTA Revenue مرة واحدة. يُحفظ سر العميل في خزنة الخادم فقط.';
@@ -32,7 +44,7 @@ window.GrintaCloudReports=async function(box,db,month,owner,clientId,scopes,curr
   if(id!==seq||!panel.isConnected)return;
   if(error){note.textContent='تعذّر استرجاع آخر تقرير محفوظ';return}
   const current=[new Date(),new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()-1,1))].some(d=>d.toISOString().slice(0,7)===period);
-  note.textContent=!current?'أرشيف التقديرات لهذا الشهر':data.length<2||data.some(r=>Date.now()-Date.parse(r.checked_at)>5400000)?'التحديث متأخر أو غير مكتمل. جرّب تحديث الآن ثم أعد التفويض لو استمرت المشكلة.':'آخر تقرير محفوظ · التحديث مستمر حتى مع إغلاق اللوحة';
+  note.textContent=!current?'أرشيف التقديرات لهذا الشهر':data.length<2||data.some(r=>Date.now()-Date.parse(r.checked_at)>5400000)?'التحديث متأخر أو غير مكتمل. جرّب تحديث الآن ثم أعد التفويض لو استمرت المشكلة.':'متصل · آخر تقرير محفوظ · التحديث مستمر حتى مع إغلاق اللوحة';
   for(const [key,name] of [['adsense','AdSense'],['admob','AdMob']]){
    const row=data.find(r=>r.source===key),line=document.createElement('p');
    line.textContent=name+' · '+(row?currency(row.amount_usd,'USD')+' · '+new Date(row.checked_at).toLocaleString('ar-EG'):'لا يوجد تقرير محفوظ');
