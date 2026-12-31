@@ -161,7 +161,7 @@
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
       if((offerDraft && S.tab==='offers') || settingsDirty){notifySupport();return;}
       render();
-      openPushFeedback();
+      openPushRecord();
       notifySupport();
     }).catch(e=>{const t=$('#workbar small');if(t)t.textContent='تعذرت المزامنة · الأرقام المعروضة قديمة';err(e)});
   }
@@ -626,24 +626,49 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     }
     draw();
   }
-  let pendingFeedback=new URL(location.href).searchParams.get('feedback');
+  const pushTables={feedback:'feedback',license:'licenses',payment:'grinta_revenue'};
+  const pushParams=new URL(location.href).searchParams;
+  let pendingPush=Object.keys(pushTables).find(k=>pushParams.has(k));
+  if(pendingPush)pendingPush={route:pendingPush,ref:pushParams.get(pendingPush)};
   navigator.serviceWorker?.addEventListener('message',e=>{
-    if(!e.data?.openFeedback)return;
-    pendingFeedback=e.data.openFeedback;
-    if(lastSync)openPushFeedback();
+    const msg=e.data||{};
+    if(msg.openFeedback)pendingPush={route:'feedback',ref:msg.openFeedback};
+    else if(Object.hasOwn(pushTables,msg.route))pendingPush=msg;
+    else return;
+    if(lastSync)openPushRecord();
   });
-  async function openPushFeedback(){
-    const id=pendingFeedback;
-    if(!sb||demo||!id||!/^[1-9][0-9]{0,18}$/.test(id))return;
-    pendingFeedback=null;
+  async function openPushRecord(){
+    if(!sb||demo||!pendingPush)return;
+    const {route,ref}=pendingPush;
+    pendingPush=null;
     const url=new URL(location.href);
-    url.searchParams.delete('feedback');
+    url.searchParams.delete(route);
     history.replaceState(history.state,'',url);
+    if(!(route==='feedback'?/^[1-9][0-9]{0,18}$/:/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/).test(ref))return;
     try{
-      const row=await q(sb.from('feedback').select('*').eq('id',id).maybeSingle());
-      if(!row)return toast('الرسالة لم تعد متاحة');
-      detailFeedback(row);
-    }catch(e){toast('تعذر فتح الرسالة، راجع الوارد')}
+      const row=await q(sb.from(pushTables[route]).select('*').eq('id',ref).maybeSingle());
+      if(!row)return toast('السجل لم يعد متاحًا');
+      if(route==='feedback')return detailFeedback(row);
+      if(route==='license')return detailLicense(row);
+      paymentDetails(row);
+    }catch(e){toast('تعذر فتح التفاصيل، راجع الاتصال والصلاحيات')}
+  }
+  function paymentDetails(r){
+    const status={pending:'معلّق',paid:r.source==='expense'?'مدفوع':'محصّل',void:'ملغى'}[r.state];
+    const source={subscription:'اشتراك',expense:'مصروفات',affiliate:'عمولات',sponsor:'رعاية',adsense:'AdSense',admob:'AdMob'}[r.source];
+    const amount=document.querySelector('.moneyOff')?'••••':Number(r.amount).toLocaleString('ar-EG',{minimumFractionDigits:2})+' '+r.currency;
+    const license=r.issued_license||r.linked;
+    const device=S.dev.find(d=>d.id===r.recipient);
+    sheet('<h3>تفاصيل العملية</h3><p>'+esc(source||r.source)+' · '+esc(status||r.state)+'</p><p>'+esc(amount)+'</p>'+
+      '<p>المرجع · <bdi>'+esc(r.reference)+'</bdi></p><p>تاريخ القيد · '+esc(r.booked)+'</p>'+
+      (r.plan_name?'<p>الباقة · '+esc(r.plan_name)+'</p>':'')+
+      (license?'<button class="btn" data-plan>تفاصيل الاشتراك</button>':'')+
+      (device?'<button class="btn" data-owner>جهاز العميل</button>':'')+
+      '<button class="btn" data-close>إغلاق</button>',w=>{
+        w.dataset.payment=r.id;
+        if(license)$('[data-plan]',w).onclick=async()=>{try{detailLicense(await q(sb.from('licenses').select('*').eq('id',license).maybeSingle()))}catch(e){err(e)}};
+        if(device)$('[data-owner]',w).onclick=()=>detailDevice(device);
+      });
   }
   function detailFeedback(f) {
     var d=S.dev.find(function(x){return x.id===f.device_id;});
@@ -2108,7 +2133,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           item.ondragstart=()=>dragged=item;item.ondragover=e=>e.preventDefault();item.ondrop=e=>{e.preventDefault();if(dragged&&dragged!==item)item.before(dragged)}
         }
         el(p,'h4','أنواع التنبيهات');const quiet=new Set(prefs.quiet||[]);
-        for(const [k,t] of [['support','الرسائل'],['codes','التجديد'],['clients','التفعيل'],['revenue','التحصيل'],['agenda','المهام'],['adsLab','الحملات'],['insights','الأداء']])option(t,!quiet.has(k),v=>v?quiet.delete(k):quiet.add(k));
+        for(const [k,t] of [['support','الرسائل'],['codes','التجديد'],['clients','التفعيل'],['revenue','طلبات الاشتراك والمدفوعات'],['agenda','المهام'],['adsLab','الحملات'],['insights','الأداء']])option(t,!quiet.has(k),v=>v?quiet.delete(k):quiet.add(k));
         action(p,'حفظ التخصيص',async()=>{await pref({...tmp,quiet:[...quiet],order:[...order.children].map(x=>x.dataset.key),hidden:[...hidden],size:+size.value,theme:themeSel.value});close();render();toast('تم حفظ التفضيلات')},'btn pri')
       })
     }
