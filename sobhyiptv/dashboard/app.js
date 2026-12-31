@@ -23,7 +23,10 @@
     var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 2600);
   }
-  function fmtCode(c) { c = String(c || ''); return c.replace(/(\d{4})(?=\d)/g, '$1-'); }
+  function fmtCode(c) {
+    var raw=String(c==null?'':c),digits=raw.replace(/[٠-٩۰-۹]/g,function(d){return String(d.charCodeAt(0)&15);}).replace(/[\s\u200e\u200f\u061c\u2010-\u2015\u2212-]/g,'');
+    return /^\d{12}$/.test(digits)?digits:raw;
+  }
   function fmtDate(d) { if (!d) return '—'; return new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }); }
   function fmtStamp(d){return d?fmtDate(d)+' · '+new Date(d).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'}):'—';}
   function ago(d) {
@@ -655,7 +658,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function planText(l) { return l.plan === 'custom' ? l.days + ' يوم' : PLANS[l.plan] || l.plan; }
   function customerMsg(l) {
     return 'أهلاً' + (l.customer_name ? ' ' + l.customer_name : '') + '،\n' +
-      'ده كود تفعيل برنامج GRINTA Pro Player: ' + fmtCode(l.code) + '\n' +
+      'ده كود تفعيل برنامج Grinta Pro Player\n' + fmtCode(l.code) + '\n' +
       'المدة: ' + planText(l) + '، وبتبدأ من أول ما تدخل الكود.\n' +
       'خطوات تثبيت البرنامج على تليفزيون سامسونج:\n' + installUrl() + '\n' +
       'لو احتجت أي حاجة كلّمني.';
@@ -668,7 +671,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     return '<div class="item" data-lic="' + l.id + '"><div class="top">' +
       (on ? '<span class="dot on" title="أونلاين"></span>' : '') +
       '<span class="name">' + esc(l.customer_name || 'بدون اسم') + '</span>' + licBadge(l) +
-      '<span class="code" style="font-size:15px;margin-inline-start:auto">' + fmtCode(l.code) + '</span></div>' +
+      '<span class="code" dir="ltr" style="font-size:15px;margin-inline-start:auto;user-select:all">' + esc(fmtCode(l.code)) + '</span></div>' +
       '<div class="meta"><span>' + planText(l) + '</span>' +
       (l.customer_phone ? '<span class="ltr">' + esc(l.customer_phone) + '</span>' : '') +
       (l.activated_at ? '<span>اتفعّل ' + fmtDate(l.activated_at) + '</span>' : '') +
@@ -681,6 +684,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       (l.plan !== 'lifetime' ? '<button class="btn sm ok" data-ext="30">+ شهر</button><button class="btn sm ok" data-ext="365">+ سنة</button><button class="btn sm" data-ext="?">+ أيام</button>' : '') +
       (devs.length&&l.expires_at?'<button class="btn sm" data-renew>تذكير أو عرض خاص</button>':'')+
       '<button class="btn sm" data-feat>الاسم والخدمات</button>' +
+      '<button class="btn sm" data-copycode="' + l.id + '">نسخ الكود</button>' +
       '<button class="btn sm" data-copymsg="' + l.id + '">رسالة للعميل</button>' +
       (l.customer_phone ? '<a class="btn sm wa" target="_blank" rel="noopener" href="' + waLink(l) + '">واتساب</a>' : '') +
       (devs.length ? '<button class="btn sm" data-unbind>فك التليفزيون</button>' : '') +
@@ -690,6 +694,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
   function bindLic(root) {
     $$('[data-copy]', root).forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
+    $$('[data-copycode]', root).forEach(function (b) { b.onclick = function () { var l = S.lic.find(function (x) { return String(x.id) === b.dataset.copycode; }); if (l) copy(fmtCode(l.code)); }; });
     $$('[data-copymsg]', root).forEach(function (b) { b.onclick = function () { var l = S.lic.find(function (x) { return String(x.id) === b.dataset.copymsg; }); if (l) copy(customerMsg(l)); }; });
     $$('[data-lic]', root).forEach(function (it) {
       var l=S.lic.find(x=>String(x.id)===it.dataset.lic);if(!l)return;var id=l.id;
