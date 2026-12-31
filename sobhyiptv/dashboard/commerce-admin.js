@@ -20,11 +20,33 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
 
  section('إعلانات الويب','يتطلب حسابًا مقبولًا وإعداد موافقة الزائر.');
  var ad=old.ads||{},ads=field('تفعيل AdSense على الويب بعد الموافقة',ad.enabled,'checkbox'),publisher=field('Publisher ID · ca-pub-…',ad.publisher),slot=field('Ad slot ID',ad.slot);
- sec.append(e('p','روابط العمولة تُعرض بإفصاح واضح عند إضافتها.'));
+ sec.append(e('h3','حملات سوق جرينتا'),e('p','حتى ٨ عروض بالترتيب. التوقيت حسب جهازك. اترك التاريخ فارغًا لعرض مستمر. أمازون مصر للويب فقط. اختر الويب وأضف رابطًا مباشرًا بمعرّف grintapro-21.'));
  var links=JSON.parse(JSON.stringify(old.links||[])),linkBox=e('div');sec.append(linkBox);
- function row(x){var r=e('div');r.className='item';var title=e('input'),url=e('input');title.placeholder='اسم الرابط';url.placeholder='https://';title.value=x.title||'';url.value=x.url||'';title.oninput=function(){x.title=title.value};url.oninput=function(){x.url=url.value};var del=e('button','إزالة');del.type='button';del.onclick=function(){if(!confirm('إزالة رابط العمولة؟'))return;links=links.filter(function(y){return y!==x});r.remove()};r.append(title,url,del);linkBox.append(r)}
- links.forEach(row);var add=e('button','إضافة رابط عمولة');add.type='button';add.onclick=function(){if(links.length>=8)return;var x={};links.push(x);row(x)};sec.append(add);
-
+ var devices={all:'كل المنصات',android:'أندرويد',ios:'iOS',web:'الويب',free:'سامسونج Free',pro:'سامسونج Pro',lg:'LG'};
+ function changed(){sec.dispatchEvent(new Event('input',{bubbles:true}))}
+ function row(x){
+   var r=e('fieldset');r.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin-block:12px';
+   function input(label,key,type){
+     var l=e('label',label),n=e(type==='select'?'select':'input');l.append(n);r.append(l);
+     if(type==='select')Object.keys(devices).forEach(function(k){var o=e('option',devices[k]);o.value=k;n.append(o)});
+     else n.type=type;
+     if(type==='checkbox')n.checked=x[key]!==false;
+     else if(type==='datetime-local'){
+       var d=new Date(x[key]);if(x[key]&&isFinite(d))n.value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+     }else n.value=x[key]||(type==='select'?'all':'');
+     n.oninput=function(){
+       if(type==='datetime-local'){if(n.value)x[key]=new Date(n.value).toISOString();else delete x[key]}
+       else x[key]=type==='checkbox'?n.checked:n.value.trim();
+     };
+     return n;
+   }
+   input('اسم الحملة','title','text').maxLength=90;
+   var url=input('رابط العمولة','url','url');url.dir='ltr';url.placeholder='https://';
+   input('المنصة','platform','select');input('البداية','startsAt','datetime-local');input('النهاية','endsAt','datetime-local');input('عرض الحملة','enabled','checkbox');
+   var del=e('button','إزالة');del.type='button';del.onclick=function(){if(!confirm('إزالة الحملة؟'))return;links=links.filter(function(y){return y!==x});r.remove();changed()};
+   r.append(del);linkBox.append(r);
+ }
+ links.forEach(row);var add=e('button','إضافة حملة أفلييت');add.type='button';add.onclick=function(){if(links.length>=8){status.textContent='وصلت للحد الأقصى وهو ٨ حملات';return}var x={enabled:true,platform:'all'};links.push(x);row(x);changed()};sec.append(add);
  var btn=e('button','حفظ إعدادات التجارة');btn.type='button';btn.className='btn pri';var status=e('p');status.setAttribute('role','status');sec.oninput=function(){sec.dataset.commerceDirty='1';status.textContent='تغييرات غير محفوظة'};sec.append(btn,status);
  btn.onclick=async function(){
   if(old.bank&&Object.keys(old.bank).some(function(k){return k==='enabled'?old.bank[k]===true:!!old.bank[k]})){
@@ -40,8 +62,12 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
   var prices={};for(var k in usd){var n=Number(usd[k].value);if(usd[k].value!==''&&(!Number.isFinite(n)||n<=0||!usd[k].validity.valid)){status.textContent='راجع أسعار الدولار';return}if(n>0)prices[k]=n}
   if(old.ads?.enabled&&!ads.checked&&!confirm('إيقاف إعلانات الويب؟'))return;
   if(ads.checked&&(!/^ca-pub-\d{16}$/.test(publisher.value.trim())||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
-  if(links.some(function(x){try{return new URL(x.url).protocol!=='https:'||!x.title.trim()}catch(e){return true}})){status.textContent='راجع روابط العمولة';return}
-  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:links};
+  if(links.some(function(x){
+    try{var u=new URL(x.url);return /(^|\.)(amazon\.[a-z.]+|amzn\.[a-z.]+|a\.co)$/i.test(u.hostname.replace(/\.$/,'')) &&
+      !(x.platform==='web'&&/^(www\.)?amazon\.eg$/.test(u.hostname)&&u.searchParams.get('tag')==='grintapro-21');}catch(e){return false;}
+  })){status.textContent='استخدم رابط أمازون مصر المباشر بمعرّف الشريك وحدّد منصة الويب فقط';return}
+  if(links.some(function(x){try{var u=new URL(x.url);return u.protocol!=='https:'||u.username||u.password||!x.title.trim()||x.platform&&!Object.prototype.hasOwnProperty.call(devices,x.platform)||x.startsAt&&!isFinite(Date.parse(x.startsAt))||x.endsAt&&!isFinite(Date.parse(x.endsAt))||x.startsAt&&x.endsAt&&Date.parse(x.startsAt)>=Date.parse(x.endsAt)}catch(e){return true}})){status.textContent='راجع أسماء الحملات وروابط HTTPS وتأكد أن النهاية بعد البداية';return}
+  var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:JSON.parse(JSON.stringify(links))};
   sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});delete sec.dataset.commerceDirty;old=commerce;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
  v.append(sec);

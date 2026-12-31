@@ -1,6 +1,6 @@
 // Keeps the dashboard's own files for a fast start; live data always comes from the server.
-var C = 'grinta-dash-v3303';
-var FILES = ['./','estimates.js?v=3302','feed.js?v=3303','revenue.js?v=3302','revenue.css?v=3302', 'index.html', 'app.js?v=3301','vault.js?v=3225','commerce-admin.js?v=3225','dashboard.css?v=3225','campaign.js?v=3225', 'manifest.json', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
+var C = 'grinta-dash-v3304';
+var FILES = ['./','estimates.js?v=3302','feed.js?v=3303','revenue.js?v=3302','revenue.css?v=3302', 'index.html', 'app.js?v=3301','vault.js?v=3225','commerce-admin.js?v=3304','dashboard.css?v=3225','campaign.js?v=3225', 'manifest.json', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf('grinta-dash-')===0 && x !== C; }).map(function (x) { return caches.delete(x); })); })); });
 self.addEventListener('fetch', function (e) {
