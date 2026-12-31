@@ -47,7 +47,77 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
    r.append(del);linkBox.append(r);
  }
  links.forEach(row);var add=e('button','إضافة حملة أفلييت');add.type='button';add.onclick=function(){if(links.length>=8){status.textContent='وصلت للحد الأقصى وهو ٨ حملات';return}var x={enabled:true,platform:'all'};links.push(x);row(x);changed()};sec.append(add);
+ var catalogue=[
+  {
+    "title": "أمازون مصر · مقوّي واي فاي",
+    "url": "https://www.amazon.eg/s?k=wifi+range+extender+dual+band&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  },
+  {
+    "title": "أمازون مصر · وصلة شبكة سلكية",
+    "url": "https://www.amazon.eg/s?k=cat6+ethernet+cable&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  },
+  {
+    "title": "أمازون مصر · جهاز بث للتلفزيون",
+    "url": "https://www.amazon.eg/s?k=android+tv+streaming+device&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  },
+  {
+    "title": "أمازون مصر · كابل HDMI",
+    "url": "https://www.amazon.eg/s?k=HDMI+cable+4K&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  },
+  {
+    "title": "أمازون مصر · سماعات للمشاهدة",
+    "url": "https://www.amazon.eg/s?k=bluetooth+headphones+low+latency&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  },
+  {
+    "title": "أمازون مصر · ريموت بديل",
+    "url": "https://www.amazon.eg/s?k=smart+TV+remote+control&tag=grintapro-21",
+    "platform": "web",
+    "enabled": true
+  }
+];
+ var importEG=e('button','إضافة اختيارات أمازون مصر للويب فقط');importEG.type='button';
+ importEG.onclick=function(){
+   var missing=catalogue.filter(function(x){return !links.some(function(y){return y.url===x.url})});
+   if(!missing.length){status.textContent='كل الاختيارات مسجّلة بالفعل';return}
+   if(links.length+missing.length>8){status.textContent='لا توجد مساحة كافية لكل الاختيارات ضمن حد ٨ حملات';return}
+   missing.forEach(function(x){var offer=Object.assign({},x);links.push(offer);row(offer)});
+   changed();
+ };
+ var saveLinks=e('button','حفظ الحملات فقط');saveLinks.type='button';saveLinks.className='btn';
+ sec.append(importEG,saveLinks);
  var btn=e('button','حفظ إعدادات التجارة');btn.type='button';btn.className='btn pri';var status=e('p');status.setAttribute('role','status');sec.oninput=function(){sec.dataset.commerceDirty='1';status.textContent='تغييرات غير محفوظة'};sec.append(btn,status);
+ function validCampaigns(){
+  if(links.some(function(x){
+    try{var u=new URL(x.url);return /(^|\.)(amazon\.[a-z.]+|amzn\.[a-z.]+|a\.co)$/i.test(u.hostname.replace(/\.$/,'')) &&
+      !(x.platform==='web'&&/^(www\.)?amazon\.eg$/.test(u.hostname)&&u.searchParams.get('tag')==='grintapro-21');}catch(e){return false;}
+  })){status.textContent='استخدم رابط أمازون مصر المباشر بمعرّف الشريك وحدّد منصة الويب فقط';return false}
+  if(links.some(function(x){try{var u=new URL(x.url);return u.protocol!=='https:'||u.username||u.password||!x.title.trim()||x.platform&&!Object.prototype.hasOwnProperty.call(devices,x.platform)||x.startsAt&&!isFinite(Date.parse(x.startsAt))||x.endsAt&&!isFinite(Date.parse(x.endsAt))||x.startsAt&&x.endsAt&&Date.parse(x.startsAt)>=Date.parse(x.endsAt)}catch(e){return true}})){status.textContent='راجع أسماء الحملات وروابط HTTPS وتأكد أن النهاية بعد البداية';return false}
+  return true;
+ }
+ var otherDirty=false;
+ sec.addEventListener('input',function(ev){if(ev.target!==sec&&!linkBox.contains(ev.target))otherDirty=true});
+ saveLinks.onclick=async function(){
+   if(!validCampaigns())return;
+   var nextCommerce=Object.assign({},old,{links:JSON.parse(JSON.stringify(links))});
+   sec.inert=true;saveLinks.disabled=true;
+   try{
+     await save({commerce:nextCommerce},{commerce:JSON.stringify(old)});
+     old=nextCommerce;
+     if(!otherDirty)delete sec.dataset.commerceDirty;
+     status.textContent='تم حفظ الحملات فقط وتأكيدها من الخادم'+(otherDirty?' · توجد تغييرات أخرى غير محفوظة':'');
+   }catch(err){status.textContent=err.message||'تعذر حفظ الحملات'}
+   finally{sec.inert=false;saveLinks.disabled=false}
+ };
  btn.onclick=async function(){
   if(old.bank&&Object.keys(old.bank).some(function(k){return k==='enabled'?old.bank[k]===true:!!old.bank[k]})){
     status.textContent='الحفظ متوقف لحماية بيانات التحويل القديمة. انقلها إلى الخزنة الخاصة وراجع إعدادات التحويل قبل تعديل الأسعار.';return;
@@ -62,11 +132,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
   var prices={};for(var k in usd){var n=Number(usd[k].value);if(usd[k].value!==''&&(!Number.isFinite(n)||n<=0||!usd[k].validity.valid)){status.textContent='راجع أسعار الدولار';return}if(n>0)prices[k]=n}
   if(old.ads?.enabled&&!ads.checked&&!confirm('إيقاف إعلانات الويب؟'))return;
   if(ads.checked&&(!/^ca-pub-\d{16}$/.test(publisher.value.trim())||!/^\d+$/.test(slot.value.trim()))){status.textContent='راجع معرف AdSense والوحدة';return}
-  if(links.some(function(x){
-    try{var u=new URL(x.url);return /(^|\.)(amazon\.[a-z.]+|amzn\.[a-z.]+|a\.co)$/i.test(u.hostname.replace(/\.$/,'')) &&
-      !(x.platform==='web'&&/^(www\.)?amazon\.eg$/.test(u.hostname)&&u.searchParams.get('tag')==='grintapro-21');}catch(e){return false;}
-  })){status.textContent='استخدم رابط أمازون مصر المباشر بمعرّف الشريك وحدّد منصة الويب فقط';return}
-  if(links.some(function(x){try{var u=new URL(x.url);return u.protocol!=='https:'||u.username||u.password||!x.title.trim()||x.platform&&!Object.prototype.hasOwnProperty.call(devices,x.platform)||x.startsAt&&!isFinite(Date.parse(x.startsAt))||x.endsAt&&!isFinite(Date.parse(x.endsAt))||x.startsAt&&x.endsAt&&Date.parse(x.startsAt)>=Date.parse(x.endsAt)}catch(e){return true}})){status.textContent='راجع أسماء الحملات وروابط HTTPS وتأكد أن النهاية بعد البداية';return}
+  if(!validCampaigns())return;
   var commerce={usd:prices,localCurrency:false,bank:{enabled:false},ads:{enabled:ads.checked,publisher:publisher.value.trim(),slot:slot.value.trim()},links:JSON.parse(JSON.stringify(links))};
   sec.inert=true;btn.disabled=true;try{await save({commerce:commerce,plans:next},{commerce:JSON.stringify(old),plans:JSON.stringify(sp.plans===undefined&&base.length===0?{}:base)});delete sec.dataset.commerceDirty;old=commerce;base=next;sp.plans=next;status.textContent='تم الحفظ وتأكيده من الخادم'}catch(err){status.textContent=err.message||'تعذر الحفظ'}finally{sec.inert=false;btn.disabled=false}
  };
