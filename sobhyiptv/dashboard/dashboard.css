@@ -186,3 +186,20 @@ body{background:#090f18;color:#eef4f9}
 #app .dailyHeading{margin-top:6px}
 @media(max-width:899px){.pulseOps{grid-template-columns:repeat(2,minmax(0,1fr))}#app #incoming{display:block}#app #workbar{margin:8px 12px}#app .supportTitle{margin-top:10px}.inItem .btn{min-height:44px}}
 .toast[role=status]{pointer-events:none}#app #localNav{flex-wrap:wrap}#app #localNav button{white-space:normal}
+
+.opsDash{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);color:#e6eff8;direction:rtl}
+.opsDash .card{margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.opsDash h3{margin:4px 0 15px;color:#94ead8}
+.opsDash small,.opsDash .mut{font-size:14px;line-height:1.8;color:#b0c6da}
+.opsControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.opsControls input,.opsControls select{flex:1 1 145px;min-width:0;max-width:100%;width:auto}
+.opsScroll{overflow:auto;max-height:66vh;border:1px solid #293e54;border-radius:14px;margin:14px 0}
+.opsScroll table{border-collapse:collapse;width:100%;text-align:right;min-width:530px;font-size:14px}
+.opsScroll th,.opsScroll td{padding:13px 12px;text-align:right;border-bottom:1px solid #304158;line-height:1.55;min-width:84px}
+.opsScroll th{background:#1c3649;position:sticky;top:0;z-index:1;color:#a6f2df}
+.opsScroll tr:nth-child(odd){background:#162536}
+.opsScroll tr:hover{background:#20384b}
+.opsScroll td:first-child{font-weight:700;min-width:135px}
+.opsDash textarea{min-height:110px}
+#authGuard .opsDash{padding:14px}
+.opsDash [hidden]{display:none!important}

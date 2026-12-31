@@ -217,7 +217,7 @@
       const f=shown[i];$('input',el).onchange=e=>{e.target.checked?picked.add(id(f)):picked.delete(id(f));update()};
       $('.inOpen',el).onclick=()=>detailFeedback(f);
       $('[data-single]',el).onclick=()=>changeRead([f],read);
-      const reply=$('[data-inreply]',el);if(reply)reply.onclick=()=>{const device=S.dev.find(d=>d.id===f.device_id);if(device)msgSheet(device);else toast('تعذر تحديد الجهاز')}
+      const reply=$('[data-inreply]',el);if(reply)reply.onclick=()=>{const device=S.dev.find(d=>d.id===f.device_id);if(device)msgSheet(device,null,f.spot_ref?null:f.id);else toast('تعذر تحديد الجهاز')}
     });
     const more=$('#moreInbox',list);if(more)more.onclick=()=>{inboxLimit+=50;drawInbox(list)};update()
   }
@@ -254,9 +254,9 @@
   window.addEventListener('error',()=>fault('تعذّر تنفيذ عملية بالواجهة'));
   window.addEventListener('unhandledrejection',()=>fault('عملية غير مكتملة'));
   function fault(label){faults.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+label);faults.length=Math.min(20,faults.length)}
-  var TABS=[['home','الرئيسية'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','مركز الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الوارد'],['msgs','إرسال وشريط الأخبار'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات والخدمات وسوق جرينتا']];
+  var TABS=[['home','الرئيسية'],['insights','التحليلات والفريق'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','مركز الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الوارد'],['msgs','إرسال وشريط الأخبار'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات والخدمات وسوق جرينتا']];
   const sections=[
- ['الرئيسية','home'],['الوارد','support','msgs'],['العملاء','clients','tvs','codes','trials'],['المالية','revenue','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
+ ['الرئيسية','home'],['الوارد','support','msgs'],['العملاء','clients','tvs','codes','trials'],['المالية','revenue','insights','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
 function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
 function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function soon(l){let days=daysLeft(l);return licState(l)==='active'&&days!==null&&days>=0&&days<=3}
@@ -334,7 +334,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#tabs').innerHTML = TABS.map(function (t) {
       var n = t[0] === 'support' && open ? '<span class="n">' + open + '</span>' : '';
       var label = t[0] === 'msgs' && innerWidth < 900 ? 'الرسايل' : t[0] === 'offers' && innerWidth < 900 ? 'العروض' : t[1];
-      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',revenue:'<small class="nav-group">الحسابات</small>',campaigns:'<small class="nav-group">الحملات والتواصل</small>',monitor:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='revenue'?'<path d="M3 3v18h18M6 15l5-5 4 3 6-8"/>':t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]||ICONS[({clients:'tvs',campaigns:'msgs',security:'settings',marketing:'offers',monitor:'home'})[t[0]]]) + '</svg><span>' + label + '</span>' + n + '</button>';
+      return ({home:'<small class="nav-group">نظرة عامة</small>',codes:'<small class="nav-group">الاشتراكات</small>',revenue:'<small class="nav-group">الحسابات</small>',campaigns:'<small class="nav-group">الحملات والتواصل</small>',monitor:'<small class="nav-group">النظام</small>'}[t[0]]||'')+'<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (t[0]==='revenue'?'<path d="M3 3v18h18M6 15l5-5 4 3 6-8"/>':t[0]==='commerce'?'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>':ICONS[t[0]]||ICONS[({insights:'home',clients:'tvs',campaigns:'msgs',security:'settings',marketing:'offers',monitor:'home'})[t[0]]]) + '</svg><span>' + label + '</span>' + n + '</button>';
     }).join('');
     const nav=$('#tabs');
     const group=sections.find(g=>g.slice(1).includes(S.tab))||sections[0];
@@ -361,12 +361,12 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     S.dev.forEach(observedMinutes);
     renderTabs();
     var v = $('#view');v.oninput=null;tools();
-    ({ vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,trialEnd:d.trial_until,paidActive:!!licOf(d)&&licState(licOf(d))==="active",label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
+    ({ insights:v=>GrintaOps(v,demo?null:sb,'owner',id=>detailLicense(S.lic.find(l=>l.id===id))), vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,trialEnd:d.trial_until,paidActive:!!licOf(d)&&licState(licOf(d))==="active",label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
     if(S.tab==='home'){
       const archive=document.createElement('details');archive.className='explore';archive.innerHTML='<summary>تفاصيل التشغيل · الأجهزة والتثبيتات والمشاهدة والتجديدات</summary>';while(v.firstChild)archive.append(v.firstChild);v.append(archive);
       const hero=document.createElement('div');hero.className='brief';v.prepend(hero);
       const quick=document.createElement('div');quick.className='quickRow';
-      for(const [id,txt] of [['clients','بحث عن عميل'],['codes','إدارة الأكواد'],['campaigns','الحملات'],['support','صندوق الوارد'],['vault','خزنة البنك']]){
+      for(const [id,txt] of [['insights','التحليلات والفريق'],['clients','بحث عن عميل'],['codes','إدارة الأكواد'],['campaigns','الحملات'],['support','صندوق الوارد'],['vault','خزنة البنك']]){
         let b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=()=>id==='support'?goInbox():jump(id);quick.append(b)
       }
       hero.after(quick);
@@ -620,7 +620,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         $('[data-resolve]',w).onclick=()=>setThreadState(key,'resolved',close);
         $('[data-toggle-read]',w).onclick=()=>changeRead([f],!f.handled,close);
         $('[data-history]',w).onclick=()=>{close();conversationGroup(f.device_id?'dev:'+f.device_id:'fb:'+f.id)};
-        var b=$('[data-reply]',w);if(b)b.onclick=function(){close();msgSheet(d);};
+        var b=$('[data-reply]',w);if(b)b.onclick=function(){close();msgSheet(d,null,f.spot_ref?null:f.id);};
       });
   }
   function bindHomeStats(v) {
@@ -1168,7 +1168,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
 
   // ------------------------------------------------------------ messages + ads
-  function msgSheet(d,preset) {
+  function msgSheet(d,preset,feedbackId) {
     sheet('<h3>' + (d ? 'رسالة لـ ' + esc(devName(d)) : 'رسالة لكل التليفزيونات') + '</h3>' +
       '<label>العنوان (اختياري)</label><input id="m-t" maxlength="80">' +
       '<label>رد جاهز (اختياري)</label><select id="m-template"><option value="">اختار رد أو اكتب بنفسك</option><option value="وصلتنا رسالتك وجاري مراجعتها.">جاري المراجعة</option><option value="ممكن توضح المشكلة وتبعت تفاصيل إضافية؟">طلب تفاصيل</option><option value="تم حل المشكلة. ياريت تجرب وتقولنا النتيجة.">تم الحل</option></select>' +
@@ -1182,6 +1182,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           var body = $('#m-b', root).value.trim(); if (!body) return toast('اكتب الرسالة الأول');
           if(demo){S.msg.unshift({id:Date.now(),device_id:d?d.id:null,body:body,created_at:new Date().toISOString()});
             close();toast('الرد اتسجل في العرض المحلي');render();return;}
+          if(feedbackId){
+            const send=$('#m-go',root);send.disabled=true;
+            q(sb.rpc('ops_inbox',{p_id:feedbackId,p_action:'reply',p_text:body,p_title:$('#m-t',root).value.trim(),p_days:Number($('#m-d',root).value)})).then(()=>{close();toast('تم تسجيل الرد للإرسال');load()}).catch(err).finally(()=>send.disabled=false);return
+          }
           var exp = new Date(Date.now() + (+$('#m-d', root).value) * 86400000).toISOString();
           q(sb.from('messages').insert({ device_id: d ? d.id : null, title: $('#m-t', root).value.trim() || null, body: body, expires_at: exp }))
             .then(function () { close(); toast('اتبعتت، وهتظهر في خلال دقيقة على ' + (d ? 'التليفزيون' : 'كل التليفزيونات الشغالة')); load(); }).catch(err);
@@ -1311,7 +1315,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         $('[data-thread-state]',w).onchange=function(){setThreadState(key,this.value,reopen);};
         $$('[data-delete-entry]',w).forEach(function(b){b.onclick=function(){removeThreadEntry(g.entries[+b.dataset.deleteEntry],reopen);};});
         $$('[data-review]',w).forEach(function(b){b.onclick=function(){markThreadEntry(g.entries[+b.dataset.review],close);};});
-        var reply=$('[data-thread-reply]',w);if(reply)reply.onclick=function(){close();msgSheet(g.device);};
+        var reply=$('[data-thread-reply]',w);if(reply)reply.onclick=function(){close();const entry=g.entries.slice().reverse().find(e=>e.kind==='feedback'&&S.fb.some(f=>f.id===e.id&&!f.spot_ref&&f.comment));msgSheet(g.device,null,entry?.id);};
       });
   }
   function vSupport(v) {
@@ -1601,6 +1605,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
 
   // ------------------------------------------------------------ start
   function showLogin(msg) {
+    $('#authGuard')?.replaceChildren();
     $('#incoming')?.remove();picked.clear();supportQuery='';supportFilter='unread';
     $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
     if (msg) $('#lg-err').textContent = msg;
@@ -1613,7 +1618,12 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
   function loadAdmin() {
     return q(sb.rpc('claim_admin')).then(function (ok) {
-      if (!ok) { sb.auth.signOut(); showLogin('الحساب ده مش صاحب اللوحة. لازم تدخل بإيميل صاحب اللوحة، وتكون أكدته من اللينك اللي وصلك.'); return; }
+      if(!ok)return q(sb.rpc('ops_role')).then(role=>{
+        if(role==='support'||role==='analyst'){
+          const guard=$('#authGuard');guard.replaceChildren();guard.style.maxWidth='1100px';
+          return GrintaOps(guard,sb,role)
+        }
+        sb.auth.signOut(); showLogin('البريد غير مضاف لفريق العمل. أكد البريد واطلب من المالك تحديد دورك في التحليلات والفريق.'); return; });
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
       load();
     }).catch(function (e) { showLogin('مقدرتش أوصل للسيرفر: ' + (e.message || e)); });
@@ -1664,7 +1674,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if(!inboxBusy&&!picked.size&&!$('#support-q')?.value&&S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
+    setInterval(function () { if(S.tab!=='insights'&&!inboxBusy&&!picked.size&&!$('#support-q')?.value&&S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   start();

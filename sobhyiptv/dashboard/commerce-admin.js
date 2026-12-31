@@ -31,6 +31,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
  sec.append(e('p','احفظ الحملات لتفعيل تتبع QR للعروض القديمة. يُحسب فتح الرابط من الموبايل مرة في الجلسة لكل عرض، بدون احتساب نقرة إعلانية.'));
  function trackedLinks(){
    links.forEach(function(x){
+     if(!x.qrId&&!x.measureId&&x.platform==='web')x.measureId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
      if(!x.qrId && ['all','free','pro','lg'].includes(x.platform||'all'))
        x.qrId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    });
@@ -53,7 +54,7 @@ window.GrintaCommerceAdmin=function(v,sp,save,db,dirty){
        var d=new Date(x[key]);if(x[key]&&isFinite(d))n.value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
      }else n.value=x[key]||(type==='select'?'all':'');
      n.oninput=function(){
-       if(key==='url'&&x.url!==n.value.trim())delete x.qrId;
+       if(key==='url'&&x.url!==n.value.trim()){delete x.qrId;delete x.measureId;}
        if(type==='datetime-local'){if(n.value)x[key]=new Date(n.value).toISOString();else delete x[key]}
        else x[key]=type==='checkbox'?n.checked:n.value.trim();
      };
