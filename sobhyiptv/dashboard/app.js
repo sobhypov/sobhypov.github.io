@@ -1833,6 +1833,13 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     };
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
+    sb.auth.onAuthStateChange(event=>{
+      if(event!=='SIGNED_OUT')return;
+      window.grForgetGoogle?.();
+      document.getElementById('app').classList.add('hidden');
+      document.querySelectorAll('.sheet,#incoming').forEach(n=>n.remove());
+      location.replace(location.pathname);
+    });
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
     setInterval(function () { if(!['insights','studio4','services','adsLab','agenda'].includes(S.tab)&&!inboxBusy&&!picked.size&&!$('#support-q')?.value&&S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
