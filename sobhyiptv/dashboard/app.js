@@ -259,9 +259,9 @@
   window.addEventListener('unhandledrejection',()=>fault('عملية غير مكتملة'));
   function fault(label){faults.unshift(new Date().toLocaleTimeString('ar-EG')+' · '+label);faults.length=Math.min(20,faults.length)}
   var TABS=[['home','الرئيسية'],['insights','التحليلات والفريق'],['clients','العملاء'],['tvs','الأجهزة'],['codes','المدفوعة والتجديد'],['trials','التجارب المجانية'],['revenue','مركز الأرباح'],['commerce','الأسعار وطرق الدفع'],['vault','خزنة البنك'],['campaigns','الإعلانات'],['offers','العروض'],['marketing','التسويق'],['support','الدعم الوارد'],['msgs','إرسال وشريط الأخبار'],['monitor','مراقبة النظام'],['security','الأمان'],['settings','الإعدادات والخدمات وسوق جرينتا']];
-  const extraTabs=[['agenda','المهام والتقويم'],['liveDesk','متابعة مباشرة'],['services','خدمات Free وPro'],['catalog','المحتوى'],['marketDesk','سوق جرينتا'],['adsLab','مقارنة الحملات'],['moneyDesk','التقرير المالي']];
+  const extraTabs=[['studio4','استوديو الرئيسية'],['agenda','المهام والتقويم'],['liveDesk','متابعة مباشرة'],['services','خدمات Free وPro'],['catalog','المحتوى'],['marketDesk','سوق جرينتا'],['adsLab','مقارنة الحملات'],['moneyDesk','التقرير المالي']];
   TABS.push(...extraTabs);
-  const centerGroups=[['نظرة عامة','home','agenda'],['العملاء','clients','tvs','liveDesk'],['الاشتراكات','codes','trials','services'],['الوارد','support','msgs'],['المحتوى','catalog','offers'],['التسويق','campaigns','adsLab','marketing'],['سوق جرينتا','marketDesk'],['المالية','moneyDesk','revenue','commerce','vault'],['التحليلات','insights'],['النظام','monitor','security'],['الإعدادات','settings']];
+  const centerGroups=[['نظرة عامة','home','agenda'],['العملاء','clients','tvs','liveDesk'],['الاشتراكات','codes','trials','services'],['الوارد','support','msgs'],['المحتوى','catalog','studio4','offers'],['التسويق','campaigns','adsLab','marketing'],['سوق جرينتا','marketDesk'],['المالية','moneyDesk','revenue','commerce','vault'],['التحليلات','insights'],['النظام','monitor','security'],['الإعدادات','settings']];
   const originalGroups=[
  ['الرئيسية','home'],['الوارد','support','msgs'],['العملاء','clients','tvs','codes','trials'],['المالية','revenue','insights','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
 function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
@@ -1834,7 +1834,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(); else showLogin(); });
-    setInterval(function () { if(!['insights','services','adsLab','agenda'].includes(S.tab)&&!inboxBusy&&!picked.size&&!$('#support-q')?.value&&S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
+    setInterval(function () { if(!['insights','studio4','services','adsLab','agenda'].includes(S.tab)&&!inboxBusy&&!picked.size&&!$('#support-q')?.value&&S.tab!=='vault' && S.tab!=='revenue' && !issuing && !offerDraft && !settingsDirty && !document.hidden && sb && !$('#app').classList.contains('hidden') && !$('.sheet,details[open]') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') load(); }, 30000);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   // Control Center
@@ -2032,6 +2032,41 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       }
       a.onchange=b.onchange=draw;draw()
     }
+    function studio4(v){
+      const box=card(v,'GRINTA Studio · الوصول السريع');
+      el(box,'p','اختر حتى ٦ اختصارات بالترتيب المطلوب. تظهر الخدمات المتاحة فقط عند مزامنة الجهاز.');
+      const base=S.set.support?.studio4||{}, draft=JSON.parse(JSON.stringify(base));
+      const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة على التلفزيون / اليوم على الموبايل'};
+      function menu(parent,options,val,set){
+        const list=el(parent,'select');for(const [id,name] of Object.entries(options))list.add(new Option(name,id));
+        list.value=val;list.onchange=()=>set(list.value);return list;
+      }
+      const target=menu(box,{'free.tv':'Free · تلفزيون','pro.tv':'Pro · تلفزيون','free.touch':'Free · موبايل وويب','pro.touch':'Pro · موبايل وويب'},'free.tv',draw);
+      const body=el(box,'div');
+      function draw(){
+        const [tier,screen]=target.value.split('.');
+        const view=(draft[tier]||={})[screen]||={keys:Object.keys(labels).slice(0,6)};
+        body.replaceChildren();
+        for(const [key,name] of [['off','إخفاء الشريط'],['compact','حجم مضغوط'],['still','تقليل حركة الشريط']]){
+          const label=el(body,'label',name);const cb=el(label,'input');cb.type='checkbox';cb.checked=!!view[key];cb.onchange=()=>{view[key]=cb.checked;settingsDirty=true};
+        }
+        el(body,'label','لون الأيقونات');menu(body,{rose:'وردي',mint:'نعناعي',sky:'سماوي'},view.accent||'rose',id=>{view.accent=id;settingsDirty=true});
+        el(body,'h4','الترتيب من اليمين لليسار');
+        view.keys.forEach((k,i)=>{
+          const row=el(body,'div',null,'row');el(row,'b',(i+1)+' · '+labels[k]);
+          if(i)action(row,'تقديم',()=>{view.keys.splice(i-1,0,...view.keys.splice(i,1));settingsDirty=true;draw()});
+          action(row,'إزالة',()=>{view.keys.splice(i,1);settingsDirty=true;draw()});
+        });
+        if(view.keys.length<6)for(const [k,name] of Object.entries(labels))if(!view.keys.includes(k))action(body,'＋ '+name,()=>{view.keys.push(k);settingsDirty=true;draw()});
+      }
+      draw();
+      action(box,'حفظ اختصارات الرئيسية',async()=>{
+        if(!demo)await saveSupportPatch({studio4:draft},{studio4:JSON.stringify(base)});
+        else S.set.support={...S.set.support,studio4:draft};
+        settingsDirty=false;toast('تم حفظ اختصارات الرئيسية');render()
+      },'btn pri');
+    }
+
     function features(v){
       v.replaceChildren();const c=card(v,'خدمات Free وPro');const base=S.set.support?.tierFeatures||{},draft=JSON.parse(JSON.stringify(base));for(const k of ['free','pro'])draft[k]||={};
       const compare=el(c,'div',null,'ccMatrix');
@@ -2192,8 +2227,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       action(box,'حفظ المتابعة',async()=>{await save('case',f.id,{uid:role.value,priority:priority.value,kind:kind.value,memo:memo.value});box.open=false;toast('تم حفظ حالة الطلب')})
     }
     function pages(v){
-      const targets={liveDesk:live,agenda,adsLab:ads,services:features,moneyDesk:finance,
-      catalog:()=>{v.replaceChildren();const c=card(v,'المحتوى والخدمات');for(const [id,t] of [['services','الخدمات حسب النسخة'],['offers','شرائح الرئيسية'],['settings','مكتبة الأفلام · GRINTA Score']])action(c,t,()=>{jump(id);if(id==='settings'){const d=$('#scoreSettings');if(d){d.querySelector('summary').click();d.scrollIntoView()}}})},
+      const targets={studio4:()=>{v.replaceChildren();studio4(v)},liveDesk:live,agenda,adsLab:ads,services:features,moneyDesk:finance,
+      catalog:()=>{v.replaceChildren();const c=card(v,'المحتوى والخدمات');for(const [id,t] of [['studio4','استوديو الرئيسية'],['services','الخدمات حسب النسخة'],['offers','شرائح الرئيسية'],['settings','مكتبة الأفلام · GRINTA Score']])action(c,t,()=>{jump(id);if(id==='settings'){const d=$('#scoreSettings');if(d){d.querySelector('summary').click();d.scrollIntoView()}}})},
       marketDesk:()=>{v.replaceChildren();const c=card(v,'سوق جرينتا');action(c,'إدارة المنتجات والروابط',()=>jump('commerce'));action(c,'نتائج السوق والعمولات',()=>{jump('insights');Array.from(document.querySelectorAll('.opsControls button')).find(b=>b.textContent==='نتائج السوق')?.click()})}};
       targets[S.tab](v)
     }
