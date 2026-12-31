@@ -444,7 +444,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     cfg.discover={free:GrintaDiscover.list(cfg,'free').map(c=>c.id),pro:GrintaDiscover.list(cfg,'pro').map(c=>c.id)};
     function discoveryEditor(){
       const box=document.createElement('section');box.className='card settings-card';box.id='discover-editor';
-      box.innerHTML='<h3>اكتشف جرينتا · بطاقات البرنامج</h3><p class="mut">تظهر تلقائيًا على الأجهزة الداعمة من 3.2.49 حسب الخدمات المفتوحة. بطاقتا المكتبة والسوق تتطلبان 3.2.52. شيل العلامة لإزالة البطاقة من نسخة واحدة أو من النسختين، ثم احفظ العروض. جمهور الإعلانات المخصصة لا يغيّر البطاقات.</p>';
+      box.innerHTML='<h3>اكتشف جرينتا · بطاقات البرنامج</h3><p class="mut">تظهر تلقائيًا على الأجهزة الداعمة من 3.2.49 حسب الخدمات المفتوحة. بطاقتا المكتبة والسوق تتطلبان 3.2.53. شيل العلامة لإزالة البطاقة من نسخة واحدة أو من النسختين، ثم احفظ العروض. جمهور الإعلانات المخصصة لا يغيّر البطاقات.</p>';
       const grid=document.createElement('div');grid.className='discover-grid';box.append(grid);
       GrintaDiscover.cards.forEach(c=>{
         const card=document.createElement('div');card.className='discover-item';
