@@ -1,7 +1,7 @@
 // Keeps the dashboard's own files for a fast start; live data always comes from the server.
-var C = 'grinta-dash-v3703';
+var C = 'grinta-dash-v3704';
 var FILES = ['./','estimates.js?v=3302','cloud-reports.js?v=3310','feed.js?v=3309','revenue.js?v=3308','revenue.css?v=3302', 'index.html', 'discover.js?v=3316','art/grinta-discover.webp','art/discover-library.webp','ops35.js?v=3701','app.js?v=3703','qrcode.js?v=3306','vault.js?v=3306','commerce-admin.js?v=3501','dashboard.css?v=3701','campaign.js?v=3225', 'manifest.json?v=3701', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf('grinta-dash-')===0 && x !== C; }).map(function (x) { return caches.delete(x); })); })); });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
@@ -15,8 +15,11 @@ self.addEventListener('push',e=>{
  const parts=/^(clients|codes|revenue|subscription|paid|void):([a-f0-9-]{36})$/.exec(kind);
  const key=id?'support':parts?.[1]||kind;
  const route=parts?(key==='clients'||key==='codes'?'license':'payment'):null;
- const body=({support:'رسالة دعم جديدة',clients:'تفعيل جديد',codes:'تم تجديد اشتراك',subscription:'طلب اشتراك جديد',paid:'تم تسجيل دفعة',void:'تم إلغاء حركة مالية',revenue:'حركة مالية جديدة'})[key]||'تنبيه جديد';
- e.waitUntil(self.registration.showNotification('لوحة جرينتا',{body,tag:'grinta-'+kind,data:{id,route,ref:parts?.[2]},icon:'icon-192.png'}));
+ const titles={support:'رسالة من عميل',clients:'تم تفعيل اشتراك عميل',codes:'تم تجديد الاشتراك',subscription:'طلب اشتراك جديد',paid:'تم تأكيد الدفع',void:'تم إلغاء حركة مالية',revenue:'تسجيل حركة مالية'};
+ if(!Object.prototype.hasOwnProperty.call(titles,key))return;
+ const title=titles[key];
+ const body=id?'اضغط لقراءة الرسالة والرد عليها':route==='license'?'اضغط لفتح بيانات العميل واشتراكه':key==='subscription'?'اضغط لمراجعة طلب الاشتراك':'اضغط لعرض تفاصيل العملية';
+ e.waitUntil(self.registration.showNotification(title,{body,tag:'grinta-'+kind,data:{id,route,ref:parts?.[2]},icon:'icon-192.png'}));
 });
 self.addEventListener('notificationclick',e=>{
  const id=e.notification.data?.id;
