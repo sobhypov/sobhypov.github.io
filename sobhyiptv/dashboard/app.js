@@ -161,6 +161,7 @@
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
       if((offerDraft && S.tab==='offers') || settingsDirty){notifySupport();return;}
       render();
+      openPushFeedback();
       notifySupport();
     }).catch(e=>{const t=$('#workbar small');if(t)t.textContent='تعذرت المزامنة · الأرقام المعروضة قديمة';err(e)});
   }
@@ -624,6 +625,25 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       };
     }
     draw();
+  }
+  let pendingFeedback=new URL(location.href).searchParams.get('feedback');
+  navigator.serviceWorker?.addEventListener('message',e=>{
+    if(!e.data?.openFeedback)return;
+    pendingFeedback=e.data.openFeedback;
+    if(lastSync)openPushFeedback();
+  });
+  async function openPushFeedback(){
+    const id=pendingFeedback;
+    if(!sb||demo||!id||!/^[1-9][0-9]{0,18}$/.test(id))return;
+    pendingFeedback=null;
+    const url=new URL(location.href);
+    url.searchParams.delete('feedback');
+    history.replaceState(history.state,'',url);
+    try{
+      const row=await q(sb.from('feedback').select('*').eq('id',id).maybeSingle());
+      if(!row)return toast('الرسالة لم تعد متاحة');
+      detailFeedback(row);
+    }catch(e){toast('تعذر فتح الرسالة، راجع الوارد')}
   }
   function detailFeedback(f) {
     var d=S.dev.find(function(x){return x.id===f.device_id;});
