@@ -203,3 +203,34 @@ body{background:#090f18;color:#eef4f9}
 .opsDash textarea{min-height:110px}
 #authGuard .opsDash{padding:14px}
 .opsDash [hidden]{display:none!important}
+/* D36 · Sage */
+#grBack:disabled{opacity:.42;cursor:default}
+#app header #grBack,#app header #grTheme{white-space:nowrap;min-height:40px}
+.sheet.grUnder{display:none!important}
+.sheet>.card>.backRow{position:sticky;top:-1px;z-index:5;display:flex;justify-content:flex-start;padding:6px 0 10px;background:inherit}
+.sheet>.card{overscroll-behavior:contain}
+html[data-appearance=sage]{color-scheme:dark;background:#15211f}
+html[data-appearance=sage] body,html[data-appearance=sage] #app{--line:#40534d;--panel:#22312e;--panel2:#2c403b;--mut:#b3c6bd;--edge:#3a5149;--mint:#abdabc;--ac2:#a3dfc6;--bg:#15211f;--text:#ebeee3;background:#15211f;color:#ebeee3}
+html[data-appearance=sage] #app header,html[data-appearance=sage] #app nav#tabs{background:#192622;border-color:#354940}
+html[data-appearance=sage] #app nav#tabs button.on{background:#304d41;color:#c1f0cf;box-shadow:inset -3px 0 #a9ddb9}
+html[data-appearance=sage] :is(#app,#authGuard,#login,.sheet) :is(.card,.stat,.item,.inItem,.explore,.pulseOps button,#workbar,#incoming,fieldset,.opsScroll tr:nth-child(odd)){background:#21312d!important;border-color:#3a5149!important;box-shadow:none;color:#e8eee5}
+html[data-appearance=sage] #app :is(.inOpen:hover,.inItem:hover,.pulseOps button:hover,.opsScroll tr:hover,.inItem:has(input:checked)){background:#2c433b!important}
+html[data-appearance=sage] :is(#app,#authGuard,#login,.sheet) :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.findPage){background:#162520!important;border-color:#496057!important;color:#edf2e7!important}
+html[data-appearance=sage] :is(input,textarea)::placeholder{color:#9bb1a8}
+html[data-appearance=sage] #app .brief button{background:#243e36;border-color:#405c52;box-shadow:none;color:#d7e5dc}
+html[data-appearance=sage] #app .brief button:nth-child(2){background:#39362a;border-color:#5d5841}
+html[data-appearance=sage] #app .brief button:last-child{background:#253839;border-color:#40575b}
+html[data-appearance=sage] #app .brief button:last-child strong{color:#a8dcd8}
+html[data-appearance=sage] :is(#app,#authGuard,.sheet) :is(.btn:not(.pri):not(.bad),.inFilters button,.opsScroll th){background:#30443d!important;border-color:#475f55!important;color:#e3ede4!important}
+html[data-appearance=sage] :is(#app,#authGuard,.sheet) :is(.btn.pri,.inboxLink,.inFilters button[aria-pressed=true]){background:#acdcbc!important;border-color:#acdcbc!important;color:#152b21!important}
+html[data-appearance=sage] :is(#app,.sheet,#authGuard) :is(.mut,.inOpen small,.inOpen span,.scopeNote,.dailyHeading span,#workbar small){color:#b8cbc0}
+html[data-appearance=sage] #app .pulseOps i{background:#394e46}
+html[data-appearance=sage] #app .pulseOps em{background:#a3dcb8}
+html[data-appearance=sage] .sheet>.card>.backRow{background:#21312d}
+@media(max-width:899px){
+#app header .build,#app header .dashboard-brand img{display:none!important}
+#app header .dashboard-brand{font-size:13px;min-width:63px;line-height:1.15}
+#app header .dashboard-brand em{display:none}
+#app header #grBack,#app header #grTheme,#app header #refresh{font-size:12px;padding:7px 9px;min-height:42px}
+#app header{gap:5px}
+}

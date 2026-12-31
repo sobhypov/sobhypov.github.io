@@ -230,7 +230,7 @@
     $('.findPage',row).onclick=()=>{
       sheet('<h3>الوصول السريع</h3><input id="findPage" placeholder="مثلاً تجديد، مكتبة، رسالة، السوق"><div id="foundPages"></div><button class="btn" data-close>إغلاق</button>',(w,close)=>{
         const input=$('#findPage',w),result=$('#foundPages',w);
-        const actions=[['وارد الدعم · غير مقروء',()=>goInbox()],['مكتبة الأفلام · GRINTA Score',()=>{jump('settings');const d=$('#scoreSettings');if(d){d.open=true;d.scrollIntoView()}}],['تجديد ترخيص أو كود',()=>jump('codes')],['بحث عن عميل بالهاتف أو الكود',()=>{jump('clients');$('#view input[type=search]')?.focus()}],...TABS.map(([k,t])=>[t,()=>jump(k)])];
+        const actions=[['وارد الدعم · غير مقروء',()=>goInbox()],['مكتبة الأفلام · GRINTA Score',()=>{jump('settings');const d=$('#scoreSettings');if(d){d.open=true;d._grFrame=remember(()=>{d.open=false;scrollTo(0,0)});d.scrollIntoView()}}],['تجديد ترخيص أو كود',()=>jump('codes')],['بحث عن عميل بالهاتف أو الكود',()=>{jump('clients');$('#view input[type=search]')?.focus()}],...TABS.map(([k,t])=>[t,()=>jump(k)])];
         input.oninput=()=>{result.replaceChildren();for(const [title,fn] of actions.filter(a=>norm(a[0]).includes(norm(input.value)))){
           const b=document.createElement('button');b.className='btn';b.textContent=title;b.onclick=()=>{close();fn()};result.append(b)
         }if(!result.children.length)result.textContent='لا توجد نتائج'};
@@ -355,7 +355,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     const more=document.createElement('button');more.className='more-nav';more.textContent='••• المزيد';more.setAttribute('aria-expanded','false');
     more.onclick=()=>{let open=nav.classList.toggle('expanded');more.textContent=open?'إغلاق':'••• المزيد';more.setAttribute('aria-expanded',String(open))};
     nav.append(more);
-    $$('#tabs button[data-t]').forEach(function (b) { b.onclick = function () { if(settingsDirty && b.dataset.t===S.tab)return;if(settingsDirty){if(!confirm('فيه إعدادات لم تحفظها. تخرج من الشاشة؟'))return;settingsDirty=false;} if(b.dataset.t==='support'&&S.tab!=='support'&&!b.dataset.direct){supportFilter='unread';supportQuery='';picked.clear()} if(S.tab==='support'&&b.dataset.t!=='support')picked.clear();$('#incoming')?.remove();S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
+    $$('#tabs button[data-t]').forEach(function (b) { b.onclick = function () { if(settingsDirty && b.dataset.t===S.tab)return;if(!canLeave())return;if(S.tab!==b.dataset.t)savePage(); if(b.dataset.t==='support'&&S.tab!=='support'&&!b.dataset.direct){supportFilter='unread';supportQuery='';picked.clear()} if(S.tab==='support'&&b.dataset.t!=='support')picked.clear();$('#incoming')?.remove();S.tab = b.dataset.t; S.q = ''; render(); scrollTo(0, 0); }; });
   }
   function render() {
     S.dev.forEach(observedMinutes);
@@ -473,8 +473,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       devices.map(function(d,i){return '<button class="item" data-device="'+i+'">'+esc(devName(d))+' · '+esc(d.platform||'')+' · '+(online(d)?'أونلاين':'آخر ظهور '+ago(d.last_seen))+'</button>';}).join('')+
       '<div class="acts">'+(l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
       '<button class="btn sm" data-message>رسالة للجهاز</button><button class="btn sm" data-close>إغلاق</button></div>',function(w,close){
-        $('[data-message]',w).onclick=function(){if(!devices.length)return toast('مفيش جهاز مرتبط');close();msgSheet(devices[0]);};
-        $$('[data-device]',w).forEach(function(b){b.onclick=function(){close();detailDevice(devices[+b.dataset.device]);};});
+        $('[data-message]',w).onclick=function(){if(!devices.length)return toast('مفيش جهاز مرتبط');msgSheet(devices[0]);};
+        $$('[data-device]',w).forEach(function(b){b.onclick=function(){detailDevice(devices[+b.dataset.device]);};});
       });
   }
   function detailDevice(d) {
@@ -494,8 +494,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<button class="btn sm" data-message>إرسال رسالة</button><button class="btn sm" data-close>إغلاق</button></div>',function(w,close){
         deviceRatings(d).then(function(rows){$('[data-device-rating]',w).textContent=ratingSummary(rows);},
           function(){$('[data-device-rating]',w).textContent='تعذّر تحميل التقييم';});
-        var b=$('[data-license]',w); if(b)b.onclick=function(){close();detailLicense(l);};
-        $('[data-message]',w).onclick=function(){close();msgSheet(d);};
+        var b=$('[data-license]',w); if(b)b.onclick=function(){detailLicense(l);};
+        $('[data-message]',w).onclick=function(){msgSheet(d);};
       });
   }
   function deviceList(title,devices) {
@@ -504,7 +504,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         esc(platformName(d.platform))+' · '+esc(deviceStatus(d))+' · '+esc(installSourceName(d.install_source))+
         ' · مشاهدة '+duration(d.watch_minutes)+'</div></button>';
     }).join(''):'<p>مفيش أجهزة متاحة.</p>')+'</div><button class="btn" data-close>إغلاق</button>',function(w,close){
-      $$('[data-device]',w).forEach(function(b){b.onclick=function(){close();detailDevice(devices[+b.dataset.device]);};});
+      $$('[data-device]',w).forEach(function(b){b.onclick=function(){detailDevice(devices[+b.dataset.device]);};});
     });
   }
   function vTrials(v) {
@@ -619,8 +619,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         $('[data-follow]',w).onclick=()=>setThreadState(key,'working',close);
         $('[data-resolve]',w).onclick=()=>setThreadState(key,'resolved',close);
         $('[data-toggle-read]',w).onclick=()=>changeRead([f],!f.handled,close);
-        $('[data-history]',w).onclick=()=>{close();conversationGroup(f.device_id?'dev:'+f.device_id:'fb:'+f.id)};
-        var b=$('[data-reply]',w);if(b)b.onclick=function(){close();msgSheet(d,null,f.spot_ref?null:f.id);};
+        $('[data-history]',w).onclick=()=>{conversationGroup(f.device_id?'dev:'+f.device_id:'fb:'+f.id)};
+        var b=$('[data-reply]',w);if(b)b.onclick=function(){msgSheet(d,null,f.spot_ref?null:f.id);};
       });
   }
   function bindHomeStats(v) {
@@ -647,7 +647,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       sheet('<h3>'+esc(title)+'</h3>'+(note?'<p class="mut">'+esc(note)+'</p>':'')+
         '<div class="list">'+(rows.length?rows.map(function(r,i){return '<button class="item" data-row="'+i+'"><b>'+esc(r.name)+'</b><div class="mut">'+esc(r.sub)+'</div></button>';}).join(''):'<p>مفيش تفاصيل متاحة.</p>')+'</div>'+
         '<button class="btn" data-close>إغلاق</button>',function(w,close){
-          $$('[data-row]',w).forEach(function(x){x.onclick=function(){var r=rows[+x.dataset.row];close();
+          $$('[data-row]',w).forEach(function(x){x.onclick=function(){var r=rows[+x.dataset.row];
             if(r.fb)detailFeedback(r.fb);
             else if(r.dev)detailDevice(r.dev);
             else if(r.lic)detailLicense(r.lic);
@@ -1315,7 +1315,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         $('[data-thread-state]',w).onchange=function(){setThreadState(key,this.value,reopen);};
         $$('[data-delete-entry]',w).forEach(function(b){b.onclick=function(){removeThreadEntry(g.entries[+b.dataset.deleteEntry],reopen);};});
         $$('[data-review]',w).forEach(function(b){b.onclick=function(){markThreadEntry(g.entries[+b.dataset.review],close);};});
-        var reply=$('[data-thread-reply]',w);if(reply)reply.onclick=function(){close();const entry=g.entries.slice().reverse().find(e=>e.kind==='feedback'&&S.fb.some(f=>f.id===e.id&&!f.spot_ref&&f.comment));msgSheet(g.device,null,entry?.id);};
+        var reply=$('[data-thread-reply]',w);if(reply)reply.onclick=function(){const entry=g.entries.slice().reverse().find(e=>e.kind==='feedback'&&S.fb.some(f=>f.id===e.id&&!f.spot_ref&&f.comment));msgSheet(g.device,null,entry?.id);};
       });
   }
   function vSupport(v) {
@@ -1422,7 +1422,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',i===idx?'true':'false')});
       grid.dataset.section=idx;
     }
-    groups.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.onclick=function(){selectGroup(i);sessionStorage.setItem('settings-section',String(i))};tabs.append(b)});
+    groups.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.onclick=function(){const before=Number(grid.dataset.section);if(i!==before)remember(()=>{const t=$('.settings-grid');if(t===grid)selectGroup(before);else if(t){sessionStorage.setItem('settings-section',String(before));render()}sessionStorage.setItem('settings-section',String(before))});selectGroup(i);sessionStorage.setItem('settings-section',String(i))};tabs.append(b)});
     selectGroup(Math.min(3,Math.max(0,Number(sessionStorage.getItem('settings-section'))||0)));
     var customLogo=(sp.playbackBrand||{}).image||'';
     const art=document.createElement('div');art.innerHTML='<label>صورة بديلة لشعار البث · حتى ٢ ميجا<input type="file" accept="image/png,image/jpeg,image/webp"></label><img hidden style="max-width:160px;max-height:80px;object-fit:contain" alt="معاينة"><button class="btn sm">استعادة شعار التطبيق</button><p role="status"></p>';
@@ -1592,19 +1592,117 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       a.remove();
     });
   }
-  function sheet(html, init) {
-    var w = document.createElement('div'); w.className = 'sheet'; w.innerHTML = '<div class="card">' + html + '</div>';
-    document.body.appendChild(w);
-    w.firstChild.setAttribute('role','dialog');w.firstChild.setAttribute('aria-modal','true');const prev=document.activeElement;
-    var close = function () { w.remove();if(prev?.isConnected)prev.focus({preventScroll:true}); };
-    w.addEventListener('keydown',e=>{if(e.key==='Escape'&&!w.querySelector('textarea,input,select,form'))close()});
-    w.onclick = function (e) { if (e.target === w) close(); };
-    $$('[data-close]', w).forEach(function (b) { b.onclick = close; });
-    init && init(w, close);
+  // Each history entry remembers only a depth. Customer data stays in memory.
+  const trail=[];
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  let moving=false;
+  const navigationId=Date.now();
+  function paintBack(){
+    const b=$('#grBack');
+    if(b)b.disabled=!trail.some(t=>!t.retired);
   }
-
+  function entry(){return {grNav:navigationId,depth:trail.length}}
+  history.replaceState(entry(),'');
+  function remember(restore,allow){
+    const frame={restore,allow};
+    const reuse=trail.length&&trail[trail.length-1].retired;
+    if(reuse)trail.pop();
+    trail.push(frame);
+    if(reuse)history.replaceState(entry(),'');else history.pushState(entry(),'');
+    paintBack();
+    return frame
+  }
+  function retire(frame){
+    if(!frame||frame.retired)return;
+    frame.retired=true;paintBack();
+    setTimeout(()=>{if(!moving&&trail[trail.length-1]===frame){moving=true;history.back()}},0)
+  }
+  function stepBack(){if(!moving&&trail.length){moving=true;history.back()}}
+  window.addEventListener('popstate',e=>{
+    moving=false;
+    if(e.state?.grNav!==navigationId)return;
+    if(e.state.depth>trail.length){history.replaceState(entry(),'');return}
+    while(trail.length>e.state.depth){
+      const frame=trail[trail.length-1];
+      if(!frame.retired&&frame.allow&&!frame.allow()){history.pushState(entry(),'');return}
+      trail.pop();
+      if(!frame.retired)frame.restore()
+    }
+    paintBack();
+    if(trail.length&&trail[trail.length-1].retired)stepBack()
+  });
+  function canLeave(){
+    if(!(settingsDirty||offerDraft))return true;
+    if(!confirm('فيه تعديلات لم تُحفظ. هل تريد الرجوع وتجاهلها؟'))return false;
+    settingsDirty=false;offerDraft=null;return true
+  }
+  function savePage(){
+    const state={tab:S.tab,q:S.q,filter:supportFilter,query:supportQuery,limit:inboxLimit,y:scrollY};
+    const expanded=$$('#view details').map((el,index)=>el.open?[index,el._grFrame]:null).filter(Boolean);
+    const controls=Array.from(document.querySelectorAll('#view input[type=search],#view select[aria-label="فلتر العملاء"]')).map(el=>[el.type,el.value]);
+    remember(()=>{
+      S.tab=state.tab;S.q=state.q;supportFilter=state.filter;supportQuery=state.query;inboxLimit=state.limit;picked.clear();
+      render();
+      for(const [type,value] of controls){
+        const el=type==='search'?$('#view input[type=search]'):$('#view select[aria-label="فلتر العملاء"]');
+        if(el){el.value=value;el.dispatchEvent(new Event(type==='search'?'input':'change'))}
+      }
+      for(const [index,frame] of expanded){
+        const d=$$('#view details')[index];if(!d)continue;d.open=true;
+        if(frame&&!frame.retired){d._grFrame=frame;frame.restore=()=>{d.open=false;d.querySelector('summary')?.focus({preventScroll:true})}}
+      }
+      scrollTo(0,state.y)
+    },canLeave)
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('summary');
+    if(!b||!b.closest('#app,#authGuard'))return;
+    const d=b.parentElement;if(d.tagName!=='DETAILS')return;
+    if(d.open){retire(d._grFrame);return}
+    const y=scrollY;
+    d._grFrame=remember(()=>{d.open=false;scrollTo(0,y);b.focus({preventScroll:true})})
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('.sheet')){e.preventDefault();e.stopPropagation();stepBack()}
+  },true);
+  window.grOpsBack={remember,stepBack};
+  function theme(value){
+    const sage=value==='sage';
+    document.documentElement.dataset.appearance=sage?'sage':'classic';
+    $('meta[name="theme-color"]').content=sage?'#192622':'#0b0f17';
+    const b=$('#grTheme');b.textContent=sage?'☾  هادئ':'◐  أصلي';b.setAttribute('aria-pressed',String(sage));
+    b.title=sage?'التبديل إلى الثيم الأصلي':'تفعيل الثيم الهادئ';
+    try{localStorage.setItem('grinta.admin.theme',sage?'sage':'classic')}catch{}
+  }
+  let firstTheme='sage';try{firstTheme=localStorage.getItem('grinta.admin.theme')||'sage'}catch{}
+  theme(firstTheme);$('#grTheme').onclick=()=>theme(document.documentElement.dataset.appearance==='sage'?'classic':'sage');
+  $('#grBack').onclick=stepBack;paintBack();
+  function sheet(html, init) {
+    const prev=document.activeElement,below=Array.from(document.querySelectorAll('.sheet')).pop();
+    const w=document.createElement('div');w.className='sheet';
+    w.innerHTML='<div class="card" role="dialog" aria-modal="true"><div class="backRow"><button type="button" class="btn sm" data-step>→ رجوع</button></div>'+html+'</div>';
+    if(below){below.inert=true;below.classList.add('grUnder')}
+    document.body.appendChild(w);
+    let dirty=false;
+    w.addEventListener('input',e=>{if(e.target.id!=='findPage'&&e.target.type!=='search')dirty=true});
+    const allow=()=>!dirty||confirm('هل تريد الرجوع وتجاهل التعديلات غير المحفوظة؟');
+    function remove(){
+      w.remove();
+      if(below?.isConnected){below.inert=false;below.classList.remove('grUnder')}
+      if(prev?.isConnected)prev.focus({preventScroll:true})
+    }
+    const frame=remember(remove,allow);
+    function close(){remove();retire(frame)}
+    $('[data-step]',w).onclick=stepBack;
+    w.onclick=e=>{if(e.target===w)stepBack()};
+    $$('[data-close]',w).forEach(b=>b.onclick=()=>{if(allow())close()});
+    $('[data-step]',w).focus({preventScroll:true});
+    init&&init(w,close);
+    return w
+  }
   // ------------------------------------------------------------ start
   function showLogin(msg) {
+    trail.length=0;history.replaceState(entry(),'');paintBack();$$('.sheet').forEach(w=>w.remove());
     $('#authGuard')?.replaceChildren();
     $('#incoming')?.remove();picked.clear();supportQuery='';supportFilter='unread';
     $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');

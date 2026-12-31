@@ -84,7 +84,7 @@ function market(root,j,db,owner,reload){
 window.GrintaOps=async function(root,db,role,openLicense){
  root.replaceChildren();const panel=put(root,'div',null,'opsDash');
  const staff=role!=='owner';
- if(staff){put(panel,'h2',roles[role]);btn(panel,'تسجيل الخروج',async()=>{await db.auth.signOut();location.reload()})}
+ if(staff){put(panel,'h2',roles[role]);btn(panel,'→ رجوع',()=>window.grOpsBack.stepBack());btn(panel,'تبديل الثيم',()=>document.getElementById('grTheme').click());btn(panel,'تسجيل الخروج',async()=>{await db.auth.signOut();location.reload()})}
  const toolbar=put(panel,'div',null,'opsControls');
  const content=put(panel,'div');let tab=role==='support'?'support':'report',serial=0;
  if(!db){put(content,'p','معاينة محلية · لم يتم الاتصال ببيانات الإنتاج');return}
@@ -105,7 +105,7 @@ window.GrintaOps=async function(root,db,role,openLicense){
  }catch(e){target.textContent='تعذّر جلب البيانات. تأكد من الاتصال والصلاحية ثم أعد المحاولة.'}
  }
  if(role!=='support'){for(const [id,title] of [['report','الأداء والتجديد'],['market','نتائج السوق'],...(!staff?[['team','الموظفون وسجل التعديلات']]:[])]){
- const b=btn(toolbar,title,()=>{tab=id;toolbar.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return refresh()});if(id===tab)b.classList.add('pri')
+ const b=btn(toolbar,title,()=>{const before=tab,old=toolbar.querySelector('.pri');if(before!==id)window.grOpsBack?.remember(()=>{if(!toolbar.isConnected)return;tab=before;toolbar.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===old));refresh()});tab=id;toolbar.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));return refresh()});if(id===tab)b.classList.add('pri')
  }}
  btn(toolbar,'تحديث التقرير',refresh);period.onchange=refresh;await refresh()
 }
