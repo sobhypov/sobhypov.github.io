@@ -114,3 +114,75 @@ body{background:#090f18;color:#eef4f9}
 .discover-item .discover-art{border-radius:11px}.discover-item>span{color:#bdd0e2;font-size:14px;flex:1}
 .discover-choices{display:flex;gap:9px}.discover-choices label{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;background:#24344b;border-radius:10px;cursor:pointer;padding:9px;margin:0;color:white}
 .discover-choices input{width:19px;height:19px;accent-color:#38c2ab;margin:0}
+
+/* Operational dashboard */
+#workbar,.inTools,.inFilters,.focusBoard .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#workbar{margin:12px 0 18px;padding:10px;border:1px solid #27394c;border-radius:17px;background:#111e2f}
+#workbar button,.inFilters button,.inOpen{cursor:pointer;color:#eaf2fb;font:inherit;border:0}
+#workbar button,.inFilters button{background:#20334a;border-radius:12px;padding:11px 15px}
+#workbar .findPage{text-align:start;flex:1;color:#cedeef;background:#0a1523}
+#workbar kbd{float:left;border:1px solid #324459;padding:1px 6px;border-radius:5px;font:12px Arial}
+#workbar .inboxLink,.inFilters button[aria-pressed=true]{background:#8cedd7;color:#09262c;font-weight:750}
+#workbar small,.scopeNote,.inOpen small{color:#a4b9cd}
+#workbar b{margin:0 5px}
+#foundPages{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:53vh;overflow:auto;margin:14px 0}
+#foundPages button{text-align:right;white-space:normal}
+#incoming{position:fixed;z-index:95;bottom:28px;left:22px;width:min(365px,calc(100vw - 36px));background:#132436;border:1px solid #35665e;border-top:3px solid #84edd5;padding:13px;border-radius:18px;box-shadow:0 16px 55px #030c16aa}
+#incoming .acts,.inItem .acts{display:flex;gap:7px;flex-wrap:wrap}
+#app .inOpen{display:grid;grid-template-columns:minmax(0,1fr);border-radius:10px;background:transparent;text-align:right;padding:10px;width:100%;min-width:0;gap:3px}
+#app .inOpen:hover,#app .inItem:hover{background:#1d3145}
+.inOpen span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c5d4e3;font-size:14px}
+.inOpen b{overflow-wrap:anywhere}
+.inOpen small{font-size:12px}
+.focusBoard{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.focusBoard .card{min-width:0;margin:0!important;border-radius:19px}
+.focusBoard h3{margin:0;font-size:19px}
+.focusBoard .top{justify-content:space-between}
+.focusBoard .inOpen+.inOpen{border-top:1px solid #27394c}
+.scopeNote{font-size:13px;line-height:1.85}
+.explore{border:1px solid #283a51;border-radius:15px;padding:16px;margin:16px 0}
+.explore summary,#scoreSettings summary{cursor:pointer;color:#91e9d8;font-weight:700}
+.explore[open] summary{margin-bottom:18px}
+.inItem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;background:#122032;border:1px solid #283d52;border-radius:16px;padding:10px 15px;transition:background .15s ease}
+.inItem:has(input:checked){background:#143436;border-color:#5ccdb6}
+.inTools{margin:6px 0 13px}
+.inTools label{display:flex;align-items:center;gap:9px;margin:0}
+#app .inItem input,#app .inTools input{width:20px;height:20px;accent-color:#50d0b8;margin:0;cursor:pointer}
+.inFilters{margin:0 0 14px}
+.inFilters button{font-size:14px;padding:9px 14px}
+#app :focus-visible,.sheet :focus-visible{outline:3px solid #72dfda;outline-offset:3px}
+@keyframes enterOps{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){#incoming,.sheet>.card,.explore[open]>.stats{animation:enterOps .18s ease-out}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:899px){
+#incoming{bottom:94px;left:18px}
+.focusBoard{grid-template-columns:minmax(0,1fr)}
+#workbar{margin:8px 0;gap:7px}
+#workbar kbd{display:none}
+#workbar button{font-size:13px;padding:10px}
+#workbar small{width:100%;text-align:center}
+.inItem{grid-template-columns:auto minmax(0,1fr);padding:9px;gap:4px}
+.inItem .acts{grid-column:2}
+.inFilters{gap:6px}
+.inFilters button{font-size:13px;padding:9px}
+#app nav#tabs button.major span{font-size:12px}
+#foundPages{grid-template-columns:1fr}
+}
+#app #workbar,#app #incoming{margin:12px clamp(12px,2.4vw,32px)}
+#app #incoming{position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;width:auto;padding:6px 14px;box-shadow:none;max-width:1240px}
+#incoming .inOpen{flex:1}
+#app .supportTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.supportTitle h2{margin:0}
+.supportTitle small{color:#c2d5e4}
+.pulseOps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}
+.pulseOps button{display:grid;gap:10px;background:#131f30;border:1px solid #27384e;color:#c1d4e6;text-align:right;padding:14px;border-radius:15px;font:inherit;cursor:pointer}
+.pulseOps button:hover{border-color:#64cebf}
+.pulseOps b{color:#f8fbff;font-size:23px}
+.pulseOps i,.pulseOps em{height:5px;display:block;background:#27394c;border-radius:4px}
+.pulseOps em{background:#70dfca}
+.pulseOps button:last-child em{background:#efb974}
+#app .inItem .btn.pri,#app .inTools .btn.pri,#app #incoming .btn.pri{background:#87e8d2;color:#092129}
+#app .inTools .btn:disabled{opacity:.45}
+#app .dailyHeading{margin-top:6px}
+@media(max-width:899px){.pulseOps{grid-template-columns:repeat(2,minmax(0,1fr))}#app #incoming{display:block}#app #workbar{margin:8px 12px}#app .supportTitle{margin-top:10px}.inItem .btn{min-height:44px}}
+.toast[role=status]{pointer-events:none}#app #localNav{flex-wrap:wrap}#app #localNav button{white-space:normal}
