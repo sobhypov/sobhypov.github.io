@@ -444,7 +444,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     cfg.discover={free:GrintaDiscover.list(cfg,'free').map(c=>c.id),pro:GrintaDiscover.list(cfg,'pro').map(c=>c.id)};
     function discoveryEditor(){
       const box=document.createElement('section');box.className='card settings-card';box.id='discover-editor';
-      box.innerHTML='<h3>اكتشف جرينتا · بطاقات البرنامج</h3><p class="mut">تظهر تلقائيًا على الأجهزة الداعمة من 3.2.49 حسب الخدمات المفتوحة. بطاقتا المكتبة والسوق تتطلبان 3.2.50. شيل العلامة لإزالة البطاقة من نسخة واحدة أو من النسختين، ثم احفظ العروض. جمهور الإعلانات المخصصة لا يغيّر البطاقات.</p>';
+      box.innerHTML='<h3>اكتشف جرينتا · بطاقات البرنامج</h3><p class="mut">تظهر تلقائيًا على الأجهزة الداعمة من 3.2.49 حسب الخدمات المفتوحة. بطاقتا المكتبة والسوق تتطلبان 3.2.52. شيل العلامة لإزالة البطاقة من نسخة واحدة أو من النسختين، ثم احفظ العروض. جمهور الإعلانات المخصصة لا يغيّر البطاقات.</p>';
       const grid=document.createElement('div');grid.className='discover-grid';box.append(grid);
       GrintaDiscover.cards.forEach(c=>{
         const card=document.createElement('div');card.className='discover-item';
@@ -1445,6 +1445,51 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       }).then(function(){Object.assign(sp,patch);pendingSections.delete(keys.includes('name')?0:keys.includes('plans')?5:keys.includes('freeTrial')?3:1);settingsDirty=pendingSections.size>0;toast('اتحفظ القسم على الخادم. الأجهزة هتتحدث مع المزامنة.');if(keys.includes('freeTrial')&&!settingsDirty)load().catch(err);})
       .catch(function(e){toast(e.message||'تعذّر تأكيد حفظ الإعدادات');}).finally(function(){btn.disabled=false;});
     };
+    const scores=document.createElement('details');
+    scores.className='card';scores.style.padding='16px';
+    scores.innerHTML='<summary style="cursor:pointer;font-weight:bold">المكتبة · GRINTA Score</summary><div>جاري تحميل الإعدادات…</div>';
+    v.prepend(scores);
+    const body=scores.lastElementChild, labels={"top":"أفضل 250","trend":"رائج هذا الأسبوع","gems":"جواهر مخفية","year":"الأفضل حسب السنة","egypt":"مصري","arabic":"عربي","family":"عائلي","short":"أقل من 90 دقيقة","fun":"مزاج خفيف","thrill":"تشويق","similar":"شبيه بما شاهدت وأحببت","picks":"اختيارات الإدارة","fresh":"جديد وقليل الأصوات","action":"أكشن","horror":"رعب","comedy":"كوميدي","drama":"دراما","crime":"جريمة","scifi":"خيال علمي","romance":"رومانسي","docs":"وثائقي","community":"تقييم الجمهور","rate":"قيّم ما شاهدت","all":"كل الأفلام"};
+    const initial={min:1000,prior:6.6,weight:1500,watch:50,vote:true,off:[],picks:[],hide:[]};
+    async function scorePanel(){
+      const data=demo?{cfg:initial}:await q(sb.rpc('gr_score_admin',{})), c=data.cfg;
+      body.innerHTML='<p>الأفلام المتاحة في قاعدة التقييمات '+(data.total||0)+' · أصوات الجمهور '+(data.votes||0)+'</p><p>GRINTA Score = (تقييم TMDB × عدد الأصوات + المتوسط المرجعي × الوزن) ÷ (عدد الأصوات + الوزن). تصويت الجمهور مستقل. الترتيب حسب الدرجة ثم الأصوات ثم معرّف الفيلم. الرائج حسب TMDB والأفضل سنويًا يبدأ بأحدث سنة.</p>';
+      const fields={};
+      function field(k,label,type,value,min,max){
+        const l=document.createElement('label'), el=document.createElement('input');el.type=type;
+        l.style.cssText='display:inline-flex;align-items:center;gap:8px;margin:7px;flex-wrap:wrap';l.append(label,el);
+        if(type==='checkbox'){el.checked=value;el.style.width='auto'}else el.value=value;
+        if(type==='number'){el.min=min;el.max=max;el.step=k==='prior'?0.1:1;el.required=true;el.style.width='110px'}
+        fields[k]=el;body.append(l);
+      }
+      field('min','الحد الأدنى للأفضل والسنوات والجواهر','number',c.min,100,1000000);
+      field('prior','المتوسط المرجعي','number',c.prior,0,10);
+      field('weight','وزن المتوسط','number',c.weight,1,100000);
+      field('watch','المشاهدة المطلوبة %','number',c.watch,10,95);
+      field('vote','تفعيل تصويت الجمهور','checkbox',c.vote);
+      body.append(document.createElement('hr'));
+      Object.entries(labels).forEach(([k,l])=>field(k,l,'checkbox',!c.off.includes(k)));
+      body.append(document.createElement('hr'));
+      field('picks','اختيارات الإدارة · أرقام TMDB مفصولة بفواصل','text',c.picks.join(','));
+      field('hide','استبعاد من المكتبة · أرقام TMDB','text',c.hide.join(','));
+      const save=document.createElement('button');save.className='btn';save.textContent='حفظ إعدادات المكتبة';body.append(save);
+      const audit=document.createElement('details');audit.innerHTML='<summary>مراجعة بيانات ناقصة أو أصوات قليلة · آخر ١٠٠ طلب</summary>';
+      (data.review||[]).forEach(r=>{const line=document.createElement('p');line.textContent=r.id+' · '+(r.title||'بيانات غير متاحة')+' · '+(r.v||0)+' صوت';audit.append(line)});body.append(audit);
+      save.onclick=async()=>{
+        if(demo)return toast('العرض التجريبي فقط');
+        const cfg={vote:fields.vote.checked,off:Object.keys(labels).filter(k=>!fields[k].checked)};
+        if(!Object.keys(labels).some(k=>fields[k].checked&&!['rate','community','similar'].includes(k)))return toast('اختر قسمًا واحدًا على الأقل');
+        for(const k of ['prior','weight','min','watch']){if(!fields[k].reportValidity())return;cfg[k]=Number(fields[k].value)}
+        for(const k of ['picks','hide']){
+          const ids=fields[k].value.split(/[,،\s]+/).filter(Boolean);
+          if(ids.some(id=>!(/^[1-9]\d{0,7}$/).test(id)))return toast('راجع أرقام TMDB');
+          cfg[k]=Array.from(new Set(ids.map(Number)));
+        }
+        save.disabled=true;
+        try{await q(sb.rpc('gr_score_admin',{p_cfg:cfg}));toast('تم الحفظ · أعد فتح المكتبة بعد دقيقة')}catch(e){err(e)}finally{save.disabled=false}
+      };
+    }
+    scorePanel().catch(()=>body.textContent='تعذّر تحميل إعدادات المكتبة. حدّث الصفحة وحاول مرة أخرى.');
     $('#s-out').onclick = function () { window.grForgetGoogle?.();sb.auth.signOut().then(function () { location.reload(); }); };
   }
 
