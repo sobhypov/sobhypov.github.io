@@ -2051,6 +2051,12 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
       }
       el(options,'p','التفعيل يتيح الميزة دون تغيير اشتراك العميل أو موافقته. فصل الحساب يظل متاحًا.');
+      const scoped=el(options,'fieldset');el(scoped,'legend','اختبار فيديوهات الأطفال لإصدار محدد · ١٥ دقيقة');
+      const activeGate=Date.parse(draft.storyRelease?.until)>Date.now()?draft.storyRelease:{};
+      const build=input(scoped,'رقم الإصدار مثل 4.2.5',activeGate.version||'');
+      const policy=menu(scoped,{normal:'الإعداد المعتاد',off:'إخفاء القسم والبطاقة',noslide:'إخفاء البطاقة فقط'},activeGate.mode||'normal',()=>{settingsDirty=true});
+      build.oninput=()=>{settingsDirty=true};
+      el(scoped,'p','يؤثر على كل أجهزة الإصدار المكتوب من 4.2.5 فأحدث. لا يفتح ميزة مغلقة ولا يغيّر الاشتراكات.');
       const stats=card(v,'استخدام الواجهة · GRINTA 4.1');
       el(stats,'p','الأعداد تخص الأجهزة الموافقة فقط، حسب توقيت القاهرة. ضغطات الأقسام تختلف عن المشاهدات. تشغيل الفيديو والانتظار يخصان المشغل المرئي المدعوم في الويب. تُدمج الأحداث المتطابقة خلال ثانيتين.');
       const range=menu(stats,{'1':'اليوم','7':'٧ أيام','30':'٣٠ يومًا'},'7',report);
@@ -2099,7 +2105,11 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         if(view.keys.length<6)for(const [k,name] of Object.entries(labels))if(!view.keys.includes(k))action(body,'＋ '+name,()=>{view.keys.push(k);settingsDirty=true;draw()});
       }
       draw();
-      action(box,'حفظ اختصارات الرئيسية',async()=>{
+      action(box,'حفظ إعدادات الرئيسية والمزايا',async()=>{
+        if(policy.value!=='normal'){
+          if(!/^\d{1,3}\.\d{1,3}\.\d{1,4}$/.test(build.value.trim()))return toast('أدخل رقم الإصدار كاملًا');
+          draft.storyRelease={version:build.value.trim(),mode:policy.value,until:new Date(Date.now()+900000).toISOString()}
+        }else delete draft.storyRelease;
         if(!demo)await saveSupportPatch({studio4:draft},{studio4:JSON.stringify(base)});
         else S.set.support={...S.set.support,studio4:draft};
         settingsDirty=false;toast('تم حفظ اختصارات الرئيسية');render()
