@@ -1311,17 +1311,17 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     v.innerHTML =
       '<div class="card"><b style="font-size:17px">إعلان جديد في شريط الإعلانات</b>' +
       '<label>نص الإعلان</label><input id="a-t" maxlength="200" placeholder="مثلاً: عرض رأس السنة، اشتراك سنة بخصم">' +
-      '<div class="grid2"><div><label>يظهر على</label><select id="a-to"><option value="">كل التليفزيونات</option>' + devOpts + '</select></div>' +
-      '<div><label>لحد يوم (اختياري)</label><input id="a-until" type="date"></div></div>' +
+      '<div class="grid2"><div><label>يظهر على</label><select id="a-to"><option value="">كل الأجهزة</option>' + devOpts + '</select></div>' +
+      '<div><label>آخر يوم للعرض (اختياري)</label><input id="a-until" type="date"></div></div>' +
       '<button class="btn pri" id="a-go" style="width:100%;margin-top:12px">ضيف الإعلان</button>' +
-      '<p class="mut" style="font-size:13px;margin-bottom:0">الإعلان بيوصل لكل تليفزيون شغال في خلال دقيقة، من أي مكان.</p></div>' +
+      '<p class="mut" style="font-size:13px;margin-bottom:0">الإعلان بيحل محل الأخبار على الأجهزة المحددة عند المزامنة. الأخبار بترجع بعد إيقافه أو انتهاء مدته لو مفيش إعلان تاني نشط.</p></div>' +
       '<h2>الإعلانات (' + S.ads.length + ')</h2>' +
       (S.ads.length ? '<div class="list">' + S.ads.map(function (a) {
         var d = a.device_id && S.dev.find(function (x) { return x.id === a.device_id; });
-        var expd = a.expires_at && new Date(a.expires_at) < new Date();
+        var expd = a.expires_at && new Date(a.expires_at) <= new Date();
         return '<div class="item" data-ad="' + a.id + '"><div class="top"><span class="name" style="font-size:15px">' + esc(a.text) + '</span></div>' +
           '<div class="meta"><span>' + (a.active && !expd ? '<span class="badge ok">ظاهر</span>' : '<span class="badge">مخفي</span>') + '</span>' +
-          '<span>' + (d ? 'على ' + esc(devName(d)) : 'كل التليفزيونات') + '</span>' + (a.expires_at ? '<span>لحد ' + fmtDate(a.expires_at) + '</span>' : '') + '<span>' + fmtDate(a.created_at) + '</span></div>' +
+          '<span>' + (d ? 'على ' + esc(devName(d)) : a.device_id ? 'جهاز محدد' : 'كل الأجهزة') + '</span>' + (a.expires_at ? '<span>لحد ' + fmtDate(a.expires_at) + '</span>' : '') + '<span>' + fmtDate(a.created_at) + '</span></div>' +
           '<div class="acts"><button class="btn sm" data-tog>' + (a.active ? 'اخفيه' : 'اظهره') + '</button><button class="btn sm bad" data-rm>مسح</button></div></div>';
       }).join('') + '</div>' : '<div class="card empty">مفيش إعلانات</div>') +
       '<div class="row" style="justify-content:space-between;margin-top:22px"><h2 style="margin:0 2px">الرسايل</h2><button class="btn sm pri" id="m-new">رسالة جديدة</button></div>' +
@@ -1330,12 +1330,13 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         var seen = m.device_id ? (d && d.last_msg_id >= m.id ? 'اتشافت' : 'لسه') :
           S.dev.filter(function (x) { return x.last_msg_id >= m.id; }).length + ' تليفزيون شافها';
         return '<div class="item"><div class="top">' + (m.title ? '<span class="name" style="font-size:15px">' + esc(m.title) + '</span>' : '') + '</div><div>' + esc(m.body) + '</div>' +
-          '<div class="meta"><span>' + (d ? 'لـ ' + esc(devName(d)) : 'لكل التليفزيونات') + '</span><span>' + fmtDate(m.created_at) + '</span><span>' + seen + '</span></div>'+
+          '<div class="meta"><span>' + (d ? 'لـ ' + esc(devName(d)) : 'لكل الأجهزة') + '</span><span>' + fmtDate(m.created_at) + '</span><span>' + seen + '</span></div>'+
           '<div class="acts"><button class="btn sm bad" data-delete-message="'+esc(m.id)+'">مسح الرسالة</button></div></div>';
       }).join('') + '</div>' : '<div class="card empty" style="margin-top:10px">لسه ما بعتّش رسايل</div>');
     $('#a-go').onclick = function () {
       var t = $('#a-t').value.trim(); if (!t) return toast('اكتب نص الإعلان');
       var u = $('#a-until').value;
+      if(u && new Date(u+'T23:59:59').getTime()<=Date.now())return toast('اختار تاريخ انتهاء لسه مجاش');
       q(sb.from('ads').insert({ text: t, device_id: $('#a-to').value || null, expires_at: u ? new Date(u + 'T23:59:59').toISOString() : null }))
         .then(function () { toast('الإعلان اتضاف'); load(); }).catch(err);
     };
