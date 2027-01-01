@@ -2043,7 +2043,39 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const box=card(v,'GRINTA Studio · الوصول السريع');
       el(box,'p','اختر حتى ٦ اختصارات بالترتيب المطلوب. تظهر الخدمات المتاحة فقط عند مزامنة الجهاز.');
       const base=S.set.support?.studio4||{}, draft=JSON.parse(JSON.stringify(base));
-      const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة على التلفزيون / اليوم على الموبايل'};
+      const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة'};
+      const ctrl=draft.controls||={};
+      const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
+      for(const [key,label] of Object.entries({smart:'التخصيص المحلي للرئيسية',sports:'المركز الرياضي',player:'المشغل ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
+        const l=el(options,'label',label);const cb=el(l,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
+        cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
+      }
+      el(options,'p','التفعيل يتيح الميزة دون تغيير اشتراك العميل أو موافقته. فصل الحساب يظل متاحًا.');
+      const stats=card(v,'استخدام الواجهة · GRINTA 4.1');
+      el(stats,'p','الأعداد تخص الأجهزة الموافقة فقط، حسب توقيت القاهرة. ضغطات الأقسام تختلف عن المشاهدات. تشغيل الفيديو والانتظار يخصان المشغل المرئي المدعوم في الويب. تُدمج الأحداث المتطابقة خلال ثانيتين.');
+      const range=menu(stats,{'1':'اليوم','7':'٧ أيام','30':'٣٠ يومًا'},'7',report);
+      const platforms=menu(stats,{'all':'كل المنصات',android:'Android',tizen:'Samsung',web:'ويب',ios:'iOS',webos:'webOS',lg:'LG',other:'أخرى'},'all',report);
+      const chart=el(stats,'div');
+      let seq=0;
+      async function report(){
+        const id=++seq;
+        chart.textContent='جارٍ تحميل الأرقام…';
+        if(demo){chart.textContent='الأرقام متاحة عند الاتصال بقاعدة البيانات.';return}
+        try{
+          const all=await q(sb.rpc('grinta_hub_stats41',{p_days:Number(range.value)}));
+          if(id!==seq)return;
+          const names={...labels,matches:'الرياضة',play:'بدء تشغيل فيديو',stall:'انتظار الفيديو',error:'خطأ فيديو',guide:'استخدام المساعد'};
+          const totals={};for(const r of all)if(platforms.value==='all'||r.channel===platforms.value)totals[r.event]=(totals[r.event]||0)+Number(r.total);
+          const list=Object.entries(totals).sort((a,b)=>b[1]-a[1]);chart.replaceChildren();
+          if(!list.length)return el(chart,'p','لا توجد أحداث مسجلة في هذه الفترة لهذا الاختيار.');
+          for(const [key,n] of list){
+            const line=el(chart,'div');el(line,'b',(names[key]||key)+' · '+n.toLocaleString('ar-EG'));
+            const bar=el(line,'progress');bar.max=list[0][1];bar.value=n;bar.style.cssText='width:100%;accent-color:#26baa0;height:14px';bar.setAttribute('aria-label',names[key]||key)
+          }
+        }catch(e){if(id===seq)chart.textContent='تعذّر جلب البيانات. راجع الاتصال وصلاحيات الحساب.'}
+      }
+      action(stats,'تحديث الأرقام',report);report();
+
       function menu(parent,options,val,set){
         const list=el(parent,'select');for(const [id,name] of Object.entries(options))list.add(new Option(name,id));
         list.value=val;list.onchange=()=>set(list.value);return list;
