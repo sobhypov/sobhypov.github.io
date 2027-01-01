@@ -819,7 +819,7 @@ html body .sports422 .row41 button:is(:focus,:active,.focused),html body .g41[ro
 html body .fz-panel .fz-btn:focus,html body .sports422 .row41 button:focus{outline:3px solid var(--gr-active);outline-offset:2px;transform:none}
 html body .fz-panel .fz-hero{background:var(--gr-surface)!important;background:linear-gradient(115deg,color-mix(in srgb,var(--gr-active) 19%,var(--gr-surface)),var(--gr-surface) 75%)!important;border-color:var(--gr-active)}
 html body .fz-panel :is(.fz-lead,.fz-lead h2,.fz-lead p,.fz-row,.fz-body h3){color:var(--gr-ink)!important}
-html body .fz-panel .fz-row{border-color:#8884}
+html body .fz-panel .fz-row{border-color:#8884}html body .fz-panel .fz-row:not(.fz-selected) b,html body .fz-panel .fz-clock{color:var(--gr-ink)!important}
 html body .fz-panel .fz-nav{background:var(--gr-surface);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.52em;padding:.7em}
 html body .fz-panel .fz-nav:first-of-type{grid-template-columns:repeat(7,minmax(0,1fr))}
 html body .fz-panel .fz-nav button,html body .fz-panel .fz-grid button{width:100%;margin:0;min-width:0;min-height:3.4em;line-height:1.2;padding:.35em;font-size:.82em;overflow-wrap:anywhere}
@@ -867,17 +867,37 @@ html[lang=en] .g41,html[lang=en] .g4bar,html[lang=en] .gr-mobile-offer-copy{dire
  ['يوسف وسنوات الخير','Yusuf and the harvest','سبع بقرات سمان، وسبع بقرات هزيلات، وسنابل خضر وأخرى يابسة! كانت هذه رؤيا الملك. من يستطيع تفسيرها؟','بيّن يوسف عليه السلام أنهم سيزرعون سبع سنوات ثم تأتي سنوات شديدة. نصحهم أن يتركوا الحبوب في سنابلها، ويأكلوا ما يحتاجونه فقط حتى يجدوا طعامًا وقت الحاجة.','كيف نحافظ على الطعام؟','نأخذ قدر حاجتنا','نرمي ما تبقّى','سورة يوسف ٤٣–٤٩',
  'Seven well-fed cows, seven thin cows, green ears of grain and dry ones! That was the king’s dream. Who could explain it?','Yusuf, peace be upon him, explained that seven years of crops would be followed by hard years. He advised people to leave grain in its ears and eat only what they needed, saving food for later.','How can we make food last?','Take only what we need','Throw leftovers away','Yusuf 43–49']
  ];
+ window.grYoungEnabled=function(){
+  return !!(window.Cloud&&Cloud.allowed&&Cloud.allowed('stories')&&(!Cloud.support||(((Cloud.support()||{}).studio4||{}).controls||{}).young!==false))
+ };
  window.grBook=function(){
-  if(!Cloud.allowed('stories')||document.querySelector('.gr-book'))return;
+  if(!grYoungEnabled()||document.querySelector('.gr-book'))return;
   if(window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.canWatch&&!FamilyProfiles.canWatch())return U.toast('انتهى وقت المشاهدة اليوم');
   var en=document.documentElement.lang==='en',old=document.activeElement,d=document.createElement('dialog'),i=-1,page=0,idx=en?8:2;
   d.className='gr-book';d.dir=en?'ltr':'rtl';d.setAttribute('aria-label',en?'Prophet stories for kids':'قصص الأنبياء للأطفال');
   var cover=document.createElement('header'),body=document.createElement('section');d.append(cover,body);document.body.appendChild(d);
   if(d.showModal)d.showModal();else d.setAttribute('open','');
-  function close(){window.removeEventListener('keydown',keys,true);clearInterval(check);d.remove();if(old&&old.isConnected)old.focus()}
+  var movie=null,started=0,objectUrl='',meter=0;
+  window.grStoryBack=function(){back();return true};
+  function pausedAway(){if(document.hidden&&movie)movie.pause()}
+  document.addEventListener('visibilitychange',pausedAway);
+  function meterTime(){
+   var now=Date.now(),seconds=started?Math.min(3,(now-started)/1000):0;
+   started=movie&&!movie.paused&&!movie.ended&&!document.hidden&&movie.readyState>=2?now:0;
+   if(seconds>0&&window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.limitSeconds()>0){
+    meter+=seconds;
+    if(meter>=1){var u=FamilyProfiles.usage();u.seconds=Math.min(FamilyProfiles.limitSeconds(),u.seconds+Math.floor(meter));meter%=1;Store.set('kidsUsage',u)}
+   }
+  }
+  function dispose(){
+   meterTime();started=0;
+   if(movie){var m=movie;movie=null;m.onended=m.onerror=m.onplay=m.onpause=null;m.pause();m.removeAttribute('src');m.load();m.remove()}
+   if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}
+  }
+  function close(){dispose();window.grStoryBack=null;document.removeEventListener('visibilitychange',pausedAway);window.removeEventListener('keydown',keys,true);clearInterval(check);d.remove();if(old&&old.isConnected)old.focus()}
   function add(tag,s,fn){var b=document.createElement(tag);b.textContent=s;if(fn)b.onclick=fn;body.append(b);return b}
   function action(s,fn){return add('button',s,fn)}
-  function back(){if(i===-1)return close();if(page>0)page--;else i=-1;draw()}
+  function back(){if(i===-1)return close();if(movie){i=-1;draw();return}if(page>0)page--;else i=-1;draw()}
   function keys(e){
    if(![13,27,37,38,39,40,461,10009].includes(e.keyCode))return;
    e.stopImmediatePropagation();e.preventDefault();
@@ -887,9 +907,32 @@ html[lang=en] .g41,html[lang=en] .g4bar,html[lang=en] .gr-mobile-offer-copy{dire
    buttons[(n+buttons.length+([38,en?37:39].includes(e.keyCode)?-1:1))%buttons.length].focus()
   }
   function draw(){
-   body.replaceChildren();var t=stories[i];cover.style.display=i<0||i===0?'block':'none';
+   dispose();body.replaceChildren();var t=stories[i];cover.style.display=i<0?'block':'none';
    add('h2',i<0?(en?'Prophet stories for kids':'قصص الأنبياء للأطفال'):t[en?1:0]);
-   if(i<0)stories.forEach((s,j)=>action(s[en?1:0],()=>{i=j;page=0;draw()}));
+   if(i<0){
+    add('small',en?'Illustrated videos · Arabic narration':'فيديوهات مصوّرة بصوت عربي');
+    stories.forEach((s,j)=>action('▶  '+s[en?1:0],()=>{i=j;page=-1;draw()}))
+   }else if(page===-1){
+    var v=movie=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.disablePictureInPicture=true;
+    v.style.cssText='display:block;position:static;width:100%;height:auto;aspect-ratio:16/9;max-height:48vh;object-fit:contain;background:black;border-radius:14px';
+    v.setAttribute('aria-label',t[en?1:0]);body.append(v);
+    var status=add('small',en?'Loading…':'جارٍ التحميل…');
+    function start(){if(movie===v&&grYoungEnabled())v.play().catch(()=>{if(movie===v)status.textContent=en?'Press Play':'اضغط تشغيل'})}
+    var toggle=action(en?'Play':'تشغيل',()=>{if(v.paused)start();else v.pause()});
+    action(en?'Read the story':'اقرأ القصة',()=>{page=0;draw()});
+    v.ontimeupdate=()=>{if(movie===v&&v.duration)status.textContent=Math.floor(v.currentTime)+' / '+Math.floor(v.duration)+(en?' sec':' ثانية')};
+    v.onplaying=()=>{if(movie===v)started=Date.now()};
+    v.onplay=()=>{toggle.textContent=en?'Pause':'إيقاف مؤقت'};
+    v.onpause=()=>{meterTime();toggle.textContent=en?'Resume':'استكمل'};
+    v.onended=()=>{page=2;draw()};
+    v.onerror=()=>{status.textContent=en?'Video unavailable. Read the story below.':'تعذر تشغيل الفيديو. يمكنك قراءة القصة.'};
+    var src='art/kids'+i+'.mp4';
+    if(location.hostname==='appassets.androidplatform.net'){
+     fetch(src).then(r=>{if(!r.ok)throw Error('media');return r.blob()}).then(blob=>{
+      if(movie!==v)return;objectUrl=URL.createObjectURL(blob);v.src=objectUrl;start()
+     }).catch(()=>{if(movie===v){v.src=src;start()}})
+    }else{v.src=src;start()}
+   }
    else if(page<2){
     add('p',t[idx+page]);action(page===0?(en?'What happened next?':'وبعدين؟'):(en?'Try a question':'جرّب تجاوب'),()=>{page++;draw()});
    }else if(page===2){
@@ -902,11 +945,11 @@ html[lang=en] .g41,html[lang=en] .g4bar,html[lang=en] .gr-mobile-offer-copy{dire
    if(i>=0)action(en?'All stories':'كل القصص',()=>{i=-1;draw()});
    action(en?'Close':'إغلاق',close);body.querySelector('button').focus({preventScroll:true});d.scrollTop=0
   }
-  var check=setInterval(()=>{if(!d.isConnected||!Cloud.allowed('stories')||window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.canWatch&&!FamilyProfiles.canWatch())close()},1500);
+  var check=setInterval(()=>{meterTime();if(!d.isConnected||!grYoungEnabled()||window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.canWatch&&!FamilyProfiles.canWatch())close()},700);
   d.oncancel=e=>{e.preventDefault();back()};window.addEventListener('keydown',keys,true);draw()
  };
  function launch(){
-  if(!window.Cloud||!Cloud.allowed||!Cloud.allowed('stories')){document.querySelectorAll('.gr-story-launch').forEach(b=>b.remove());return}
+  if(!grYoungEnabled()){document.querySelectorAll('.gr-story-launch').forEach(b=>b.remove());return}
   document.querySelectorAll('.family-kids-welcome,.kids-screen .kd-head,.devotional-tabs,.dev-head>.dev-actions').forEach(host=>{
    if(host.querySelector('.gr-story-launch')||host.nextElementSibling&&host.nextElementSibling.matches('.gr-story-launch'))return;
    var b=document.createElement('button');b.type='button';b.className='gr-story-launch';b.textContent=document.documentElement.lang==='en'?'Prophet stories for kids':'قصص الأنبياء للأطفال';

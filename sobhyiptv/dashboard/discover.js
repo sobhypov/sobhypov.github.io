@@ -8,7 +8,7 @@ window.GrintaDiscover=(function(){
   {id:'library',feature:'library',name:'مكتبة الأفلام',text:'اختار فيلم الليلة من المكتبة حسب النوع أو التقييم',action:'افتح المكتبة'},
   {id:'market',feature:'market',name:'سوق جرينتا',text:'اكتشف العروض المتاحة لجهازك في سوق جرينتا',action:'تصفّح السوق'},
   {id:'sports',feature:'matches',name:'المركز الرياضي',text:'تابع نتائج فريقك ومواعيد مبارياته وترتيبه',action:'تابع فريقك'},
-  {id:'young',feature:'stories',name:'قصص الأنبياء للأطفال',text:'قصة قصيرة وسؤال ذكي في نهاية كل حكاية',action:'اقرأ مع طفلك'},
+  {id:'young',feature:'stories',name:'قصص الأنبياء للأطفال',text:'شاهد حكاية مصوّرة بصوت عربي وجاوب على سؤالها',action:'شاهد مع طفلك'},
   {id:'liveTV',feature:'live',name:'البث المباشر',text:'اختار قناتك وابدأ المشاهدة مباشرة',action:'افتح القنوات'},
   {id:'dailyNews',feature:'news',name:'الأخبار',text:'اقرأ أحدث الأخبار واختر القسم اللي يهمك',action:'تصفّح الأخبار'},
   {id:'movies',feature:'vod',name:'أفلام',text:'دور على فيلمك وشوف تفاصيله قبل ما تبدأ',action:'استكشف الأفلام'},
