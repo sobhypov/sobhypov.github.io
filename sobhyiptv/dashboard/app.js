@@ -9,8 +9,9 @@
   var FEATURES = [
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
     ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا'],
-    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي والمساعد'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام'],['filmCast','الممثلون والمخرجون'],['filmTrailer','الإعلانات التشويقية الرسمية'],['filmMatch','نسبة توافق الذوق'],['filmVotes','عدد المصوتين على البطاقة'],['filmSimilar','الأعمال المشابهة']
+    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي'],['guide','مساعد جرينتا'],['aiFilms','المساعد · الأفلام'],['aiSeries','المساعد · المسلسلات'],['aiSport','المساعد · المباريات'],['aiBubble','المساعد · الفقاعة'],['aiQuality','المساعد · الجودة'],['aiResume','المساعد · الاستكمال'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام'],['filmCast','الممثلون والمخرجون'],['filmTrailer','الإعلانات التشويقية الرسمية'],['filmMatch','نسبة توافق الذوق'],['filmVotes','عدد المصوتين على البطاقة'],['filmSimilar','الأعمال المشابهة']
   ];
+  for(const key of window.GRINTA_FEATURE_KEYS||[])if(/^[a-zA-Z][a-zA-Z0-9]{0,48}$/.test(key)&&!FEATURES.some(x=>x[0]===key))FEATURES.push([key,key]);
   var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
   var ONLINE_MS = 3 * 60 * 1000;
 
@@ -154,10 +155,10 @@
       q(sb.from('settings').select('*')),
       q(sb.from('grinta_installs').select('*')).catch(function(){return null;}),
       sb.from('feedback').select('*',{count:'exact'}).or('handled.eq.false,handled.is.null').order('created_at',{ascending:false}).limit(300).then(r=>{if(r.error)throw r.error;return r})
-      ,q(sb.rpc('center_read')).catch(()=>null),q(sb.rpc('ops_report',{p_days:30})).catch(()=>null),q(sb.rpc('center_retention')).catch(()=>null)
+      ,q(sb.rpc('center_read')).catch(()=>null),q(sb.rpc('ops_report',{p_days:30})).catch(()=>null),q(sb.rpc('center_retention')).catch(()=>null),q(sb.rpc('decision60')).catch(()=>null)
     ]).then(function (r) {
       if(req!==revision)return;
-      if(r[9])r[9].retention=r[11];CC.accept(r[9],r[10]);
+      S.decision=r[12];if(r[9])r[9].retention=r[11];CC.accept(r[9],r[10]);
       S.latency=Math.round(performance.now()-started);S.installs=r[7]; S.stats = r[0]; S.lic = r[1]; S.dev = r[2]; S.openCount=r[8].count;lastSync=Date.now();S.fb=Array.from(new Map([...r[3],...r[8].data].map(f=>[f.id,f])).values()).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)); S.msg = r[4]; S.ads = r[5];
       S.set = {}; r[6].forEach(function (x) { S.set[x.key] = x.value; });
       if((offerDraft && S.tab==='offers') || settingsDirty){notifySupport();return;}
@@ -1898,7 +1899,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     }
     function clientTools(filter,draw){
       sort=prefs.sort||'smart';
-      const bar=group(filter.parentElement);filter.after(bar);
+      const bar=group(filter.parentElement);filter.after(bar);action(bar,'التجديد الجماعي',renew60);
       const sel=select(bar,[['smart','المتصلون أولًا'],['recent','الأحدث اتصالًا'],['pinned','المفضلة أولًا']],sort,'ترتيب العملاء');
       sel.onchange=()=>{sort=sel.value;draw();pref({sort}).catch(err)};
       action(bar,'المتصلون الآن · '+S.dev.filter(online).length+' جهاز',()=>{filter.value='online';draw()});
@@ -2054,12 +2055,12 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       el(options,'p','التفعيل يتيح الميزة دون تغيير اشتراك العميل أو موافقته. فصل الحساب يظل متاحًا.');
       const ai=el(box,'fieldset');el(ai,'legend','GRINTA AI · صلاحيات المساعد');
       el(ai,'p','مجاني على أندرويد من إصدار 5.9.0. لا يتطلب مفتاح ذكاء اصطناعي. تسري صلاحيات المحتوى والملف وموافقات المشاهد.');
-      for(const [key,label] of Object.entries({aiFree:'إتاحة المساعد في Free',aiPro:'إتاحة المساعد في Pro',aiBubble:'الفقاعة العائمة داخل التطبيق',aiFilms:'اقتراح أفلام من المكتبة',aiSeries:'اقتراح مسلسلات قصيرة',aiSport:'مواعيد المباريات والقنوات الناقلة',aiQuality:'اقتراح تغيير الجودة بعد تأكيد المشاهد',aiResume:'الاستكمال من السجل والمزامنة المصرح بها',aiVoice:'الإملاء الصوتي وقراءة الردود عند الطلب'})){
+      for(const [key,label] of Object.entries({aiFree:'إتاحة المساعد في Free',aiPro:'إتاحة المساعد في Pro',aiBubble:'الفقاعة العائمة داخل التطبيق',aiFilms:'اقتراح أفلام من المكتبة',aiSeries:'اقتراح مسلسلات قصيرة',aiSport:'مواعيد المباريات والقنوات الناقلة',aiQuality:'اقتراح تغيير الجودة بعد تأكيد المشاهد',aiResume:'الاستكمال من السجل والمزامنة المصرح بها'})){
        const row=el(ai,'label',label);row.style.display='block';
        const cb=el(row,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
        cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
       }
-      el(ai,'small','إيقاف مساعد جرينتا الرئيسي يوقف كل الصلاحيات. الصوت يتطلب أيضًا تفعيل البحث الصوتي. احفظ إعدادات الرئيسية والمزايا للمزامنة.');
+      el(ai,'small','إيقاف مساعد جرينتا الرئيسي يوقف كل الصلاحيات. المساعد كتابي من 5.9.2. صلاحيات النسخة والعميل من خدمات Free وPro في 5.9.3. احفظ إعدادات الرئيسية والمزايا للمزامنة.');
       const scoped=el(options,'fieldset');el(scoped,'legend','اختبار فيديوهات الأطفال لإصدار محدد · ١٥ دقيقة');
       const activeGate=Date.parse(draft.storyRelease?.until)>Date.now()?draft.storyRelease:{};
       const build=input(scoped,'رقم الإصدار مثل 4.2.5',activeGate.version||'');
@@ -2201,6 +2202,35 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         }
       }
       preview();line(c,'المعاينة تقريبية حسب الترخيص والتجربة وليست تأكيد تثبيت نسخة محددة. الاستثناءات من ملف العميل. لا يُرسل إشعار تلقائي عند تغيير الإعداد العام.');
+      const rules=draft.rules60=Array.isArray(draft.rules60)?draft.rules60:[];
+      const panel=card(c,'قواعد الإتاحة حسب النطاق');
+      line(panel,'آخر قاعدة مطابقة تسري عند المزامنة. الاستثناءات الخاصة والمفاتيح الرئيسية تظل سارية. لا تطابق الدولة المجهولة قاعدة بلد محدد. الوقت بتوقيت جهازك.');
+      const fields=el(panel,'div',null,'grid60');
+      const feature=select(fields,FEATURES,null,'الميزة'),tier=select(fields,[['free','Free'],['pro','Pro']],null,'النسخة');
+      const platform=select(fields,[['','كل المنصات'],['android','Android'],['ios','iOS'],['tizen','Samsung TV'],['webos','LG TV'],['web','ويب']],null,'المنصة');
+      const country=input(fields,'الدولة مثل EG أو اتركها فارغة'),flag=select(fields,[['off','إخفاء'],['on','إتاحة']],null,'الإتاحة');
+      country.maxLength=2;
+      function timeField(label){const wrap=el(fields,'label',label);return input(wrap,label,'','datetime-local')}
+      const start=timeField('البداية الاختيارية'),end=timeField('النهاية الاختيارية');
+      const pending=el(panel,'div'),list=el(panel,'div');
+      const describe=r=>[FEATURES.find(f=>f[0]===r.key)?.[1]||r.key,r.tier,r.platform||'الكل',r.country||'كل الدول',r.on?'إتاحة':'إخفاء',r.start?fmtStamp(r.start):'فورًا',r.end?fmtStamp(r.end):'دون نهاية'].join(' · ');
+      function showRules(){
+       list.replaceChildren();rules.forEach((r,i)=>{
+        const row=el(list,'p',describe(r));action(row,'حذف من المسودة',()=>{rules.splice(i,1);settingsDirty=true;showRules();preview()});
+       });
+      }
+      fields.oninput=()=>pending.replaceChildren();
+      action(panel,'معاينة النطاق',()=>{
+       pending.replaceChildren();
+       const iso=e=>e.value?new Date(e.value).toISOString():'';
+       const r={key:feature.value,tier:tier.value,platform:platform.value,country:country.value.trim().toUpperCase(),on:flag.value==='on',start:iso(start),end:iso(end)};
+       if(r.country&&!/^[A-Z]{2}$/.test(r.country)||r.end&&Date.parse(r.end)<=Math.max(Date.now(),Date.parse(r.start)||0))return line(pending,'راجع رمز الدولة وتاريخ النهاية');
+       line(pending,describe(r));
+       action(pending,'إضافة للمسودة',()=>{if(rules.length>=100)return toast('الحد ١٠٠ قاعدة');rules.push(r);settingsDirty=true;pending.replaceChildren();showRules();preview()})
+      });
+      showRules();
+      action(panel,'إعلان في شرائح الرئيسية',()=>jump('offers'));
+      action(panel,'استثناء من ملف العميل',()=>jump('clients'));
       const at=input(c,'وقت التطبيق اختياري','','datetime-local');
       action(c,'حفظ أو جدولة',async()=>{
         if(!settingsDirty)return toast('لا توجد تغييرات');
@@ -2285,6 +2315,99 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       })
     }
     const widgets={metrics:'المؤشرات',priority:'الأولويات',activity:'النشاط',queue:'الرسائل والتجديدات',devices:'الأجهزة',shortcuts:'الاختصارات'};
+    function decision60(area){
+      const x=S.decision||{}, w=x.watch||{}, c=x.cohort||{},r=data.retention;
+      const pct=(a,b)=>b&&a!=null?(100*a/b).toFixed(1)+'٪':'عينة غير كافية';
+      const date=demo?'تجربة محلية':x.at?fmtStamp(x.at):'تعذرت المزامنة';
+      const risk=report?.risk?.filter(y=>y.risk==='inactive'||y.risk==='soon');
+      const campaigns=data.campaigns||[],qr=x.qr||[],a=report?.current?.market||[];
+      const rows=[
+       ['متصل الآن',x.online,'devices.last_seen','جهاز أرسل إشارة خلال آخر ٣ دقائق'],
+       ['نشاط اليوم',w.day,'usage_daily','أجهزة فريدة سجّلت دقيقة مشاهدة على الأقل اليوم بتوقيت القاهرة'],
+       ['نشاط ٣٠ يومًا',w.month,'usage_daily','أجهزة فريدة لها مشاهدة خلال آخر ٣٠ يومًا شاملة اليوم'],
+       ['أجهزة جديدة',x.new,'devices.first_seen','أول اتصال في آخر ٣٠ يومًا'],
+       ['Free إلى Pro',pct(c.converted,c.eligible),'grinta_cohort500','أول دفع خلال ٣٠ يومًا من بدء التجربة ÷ التجارب المؤهلة التي بدأت منذ ٣١–٦٠ يومًا'],
+       ['احتفاظ الشهر',pct(r?.total-r?.lost,r?.total),'center_retention','المتبقي من تراخيص بداية الشهر ÷ تراخيص البداية'],
+       ['فقد الشهر',pct(r?.lost,r?.total),'center_retention','التراخيص المفقودة ÷ تراخيص البداية. لا يحدد سبب الإلغاء'],
+       ['متوسط إيراد المشترك',prefs.hide?'مخفي':x.pay?.map(p=>p.avgpaid+' '+p.currency).join(' · '),'grinta_revenue','اشتراكات محصّلة بآخر ٣٠ يومًا ÷ الأجهزة الدافعة لكل عملة'],
+       ['خطر عدم التجديد',risk?.length??(report?.riskCount===0?0:null),'ops_report.risk','استحقاق خلال ١٤ يومًا مع غياب أسبوع أو استحقاق خلال ٧٢ ساعة مع اتصال معروف. تقدير'],
+       ['الأكثر مشاهدة',x.content?.[0]?.title,'gr_score.views','الأفلام حسب عدد المشاهدين المميزين في سجلات دقيقة فأكثر المحدّثة آخر ٣٠ يومًا'],
+       ['أجهزة أبلغت عن أعطال',x.faults?.[0]?.model,'feedback + devices','الطراز الأكثر إرسالًا لتقارير تعطل أو عدم استجابة خلال ٣٠ يومًا بعد موافقة المشاهد'],
+       ['متوسط المشاهدة',w.month?(w.minutes/w.month).toFixed(1)+' د':null,'usage_daily','مجموع دقائق آخر ٣٠ يومًا ÷ الأجهزة المشاهدة'],
+       ['إعلانات الشاشة',data.now?campaigns.length:null,'center_read.campaigns','عدد الحملات المرصودة. معدل النقر لكل حملة = النقرات ÷ الظهور'],
+       ['فتح QR',x.at?qr.reduce((n,y)=>n+Number(y[1]),0):null,'market_qr_counts','إجمالي مرات الفتح المسجلة لكل رمز سوق منذ بدء الرصد']
+      ];
+      const box=card(area,'مركز القرار'),bar=group(box);
+      box.classList.add('decision60');
+      line(box,'تحديث '+date+' · اضغط على المؤشر للمصدر وطريقة الحساب. النشاط يُقاس بالأجهزة. الشرطة تعني أن البيانات غير متاحة.');
+      const grid=el(box,'div',null,'grid60');
+      rows.forEach(([title,val,source,method],i)=>{
+       const b=action(grid,'',()=>pop(title,p=>{
+        el(p,'h3',val??'—');line(p,method);line(p,source+' · '+date);
+        if(i===8)for(const y of risk||[])action(p,(y.label||shortId(y.id))+' · '+fmtDate(y.expires_at),()=>{const l=S.lic.find(t=>t.id===y.id);if(l)detailLicense(l);else toast('ابحث في قائمة الاشتراكات')});
+        if(i===9)table(p,['الفيلم','مشاهدون'],(x.content||[]).map(t=>[t.title,t.viewers]));
+        if(i===10)table(p,['الطراز','أجهزة أبلغت'],(x.faults||[]).map(t=>[t.model,t.affected]));
+        if(i===12)table(p,['الحملة','الظهور','النقر','المعدل'],campaigns.map(t=>[t.caption||t.campaign,t.impressions,t.clicks,pct(t.clicks,t.impressions)]));
+        if(i===13){table(p,['الرمز','الفتح التراكمي'],qr);table(p,['السوق · ٣٠ يومًا','ظهور','نقر','QR'],a.map(t=>[t.campaign,t.views,t.clicks,t.qr]))}
+       }),'metric60');
+       el(b,'small',title);el(b,'strong',val??'—');if(i===7)b.classList.add('ccMoney');
+      });
+      action(bar,'تحديث',load);action(bar,'التجديد الجماعي',renew60);
+      action(bar,'المميزات',()=>jump('services'));
+      action(bar,'Excel',()=>{
+       const all=[['المؤشر','القيمة','المصدر','الحساب','التحديث'],...rows.map(row=>[...row,date]),['الرمز','الفتح'],...qr,['الإعلان','الظهور','النقر'],...campaigns.map(t=>[t.caption||t.campaign,t.impressions,t.clicks])];
+       const xml=all.map(row=>'<Row>'+row.map(t=>'<Cell><Data ss:Type="String">'+esc(t??'—')+'</Data></Cell>').join('')+'</Row>').join('');
+       download('GRINTA-60.xml','<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="GRINTA"><Table>'+xml+'</Table></Worksheet></Workbook>','application/vnd.ms-excel');
+      });
+      action(bar,'طباعة / PDF',()=>{
+       const paper=el(document.body,'section',null,'paper60');
+       el(paper,'h2','GRINTA · مركز القرار · '+date);
+       table(paper,['المؤشر','القيمة','المصدر','الحساب'],rows);
+       table(paper,['الحملة','الظهور','النقر'],campaigns.map(t=>[t.caption||t.campaign,t.impressions,t.clicks]));
+       table(paper,['الرمز','الفتح'],qr);
+       try{window.print()}finally{paper.remove()}
+      });
+    }
+    function renew60(){
+     pop('تجديد جماعي',(p,close)=>{
+      const list=S.lic.filter(l=>l.status==='active'&&l.days!=null&&l.expires_at&&l.plan!=='lifetime').sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at));
+      const selected=new Set(),term=input(p,'اسم العميل أو الهاتف أو الكود'),days=input(p,'أيام التجديد','30','number');
+      days.min=1;days.max=365;
+      const count=line(p,''),opts=el(p,'div',null,'list60'),out=el(p,'div');
+      let version=0;
+      function reset(){version++;out.replaceChildren();count.textContent='المحدد '+selected.size+' من '+list.length+' · حد العملية ١٠٠ ترخيص'}
+      function draw(){reset();opts.replaceChildren();
+       for(const l of list.filter(l=>[l.code,l.customer_name,l.customer_phone].some(s=>norm(s).includes(norm(term.value))))){
+        const label=el(opts,'label'),cb=input(label,'اختيار','','checkbox');cb.checked=selected.has(l);
+        label.append((l.customer_name||shortId(l.id))+' · '+fmtDate(l.expires_at));
+        cb.onchange=()=>{if(cb.checked)selected.add(l);else selected.delete(l);reset()};
+       }
+      }
+      days.oninput=reset;term.oninput=draw;draw();
+      action(p,'معاينة التجديد',async()=>{
+       reset();const rev=version,n=Number(days.value),items=[...selected];
+       if(!items.length||items.length>100||!Number.isInteger(n)||n<1||n>365)return toast('راجع الاختيارات وعدد الأيام');
+       const args={p_days:n,p_rows:items.map(l=>({id:l.id,expires:l.expires_at}))};
+       const next=demo?items.map(l=>({id:l.id,expires:new Date(Math.max(Date.now(),Date.parse(l.expires_at))+n*day).toISOString()})):await q(sb.rpc('renew60',args));
+       if(rev!==version)return;
+       table(out,['العميل','الانتهاء','الجديد المتوقع'],items.map(l=>[l.customer_name||shortId(l.id),fmtStamp(l.expires_at),fmtStamp(next.find(t=>t.id===l.id).expires)]));
+       action(out,'تأكيد تمديد '+items.length+' اشتراك',async()=>{
+        if(rev!==version||!confirm('إضافة '+n+' يوم لكل اشتراك في المعاينة؟'))return;
+        if(demo)return toast('معاينة محلية فقط');
+        await q(sb.rpc('renew60',{...args,p_apply:true}));close();toast('تم التجديد');await load()
+       },'btn pri');
+      });
+      el(p,'h4','تذكير تلقائي داخل التطبيق');
+      const rule=S.set.renewal60;
+      const lead=select(p,[['0','متوقف'],['1','قبل يوم'],['3','قبل ٣ أيام'],['7','قبل أسبوع']],rule?.enabled?rule.days:0,'موعد التذكير');
+      line(p,'رسالة واحدة لكل جهاز وموعد انتهاء. يُراجع الخادم الاشتراكات كل ساعة.');
+      action(p,'حفظ التذكير',async()=>{
+       if(demo)return toast('معاينة محلية فقط');
+       if(!confirm('تطبيق إعداد التذكير على الاشتراكات المؤهلة؟'))return;
+       await q(sb.from('settings').upsert({key:'renewal60',value:{enabled:lead.value!=='0',days:Number(lead.value)}}).select('key').single());close();await load();
+      });
+     });
+    }
     function home(v){
       if(prefs.legacy)return;
       const heading=$('.dailyHeading',v);heading.querySelector('small').textContent='GRINTA  /  CONTROL CENTER';heading.querySelector('h2').textContent='نظرة عامة';
@@ -2304,12 +2427,13 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       stat('وارد غير مقروء',unreadCount(),()=>goInbox());
       const nodes={metrics:brief,priority:urgent,activity,queue:$('.focusBoard',v),devices:$('.pulseOps',v),shortcuts:$('.quickRow',v)};
       for(const k of prefs.order||Object.keys(nodes)){const x=nodes[k];if(x){area.append(x);if(prefs.hidden?.includes(k))x.style.setProperty('display','none','important')}}
-      if(!prefs.order){brief.after(pair);pair.append(urgent,activity)}else pair.remove();
+      decision60(area);brief.after($('.decision60',area));if(!prefs.order){brief.after(pair);pair.append(urgent,activity)}else pair.remove();
       if(failure)area.prepend(el(document.createElement('div'),'p','تعذر تحديث بيانات مركز التحكم. أعد المحاولة.','ccRed'));
       if(data.coverage&&(data.coverage.devices>S.dev.length||data.coverage.licenses>S.lic.length))area.prepend(el(document.createElement('div'),'p','القوائم محمّلة جزئيًا · إجمالي الخادم '+data.coverage.devices+' جهاز و'+data.coverage.licenses+' ترخيص','ccGold'))
     }
     function search(text,result,close){
       const term=norm(text);if(term.length<2)return;
+      for(const [k,t] of FEATURES.filter(([k,t])=>norm(t+' '+k).includes(term)).slice(0,5))action(result,'ميزة · '+t,()=>{close();jump('services');const field=Array.from(document.querySelectorAll('.ccMatrix input')).find(i=>i.getAttribute('aria-label')===t+' free');field?.focus();field?.scrollIntoView({block:'center'})});
       const match=(obj,keys)=>keys.some(k=>norm(obj[k]).includes(term));
       for(const l of S.lic.filter(l=>match(l,['id','customer_name','customer_phone','code'])).slice(0,8))action(result,'عميل · '+(l.customer_name||shortId(l.id)),()=>{close();detailLicense(l)});
       for(const d of S.dev.filter(d=>match(d,['id','label','model','platform'])||norm(devName(d)).includes(term)).slice(0,8))action(result,'جهاز · '+devName(d)+' #'+shortId(d.id),()=>{close();detailDevice(d)})
