@@ -2139,7 +2139,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
 
     function features(v){
       v.replaceChildren();const c=card(v,'خدمات Free وPro');const base=S.set.support?.tierFeatures||{},draft=JSON.parse(JSON.stringify(base));for(const k of ['free','pro'])draft[k]||={};
-      el(c,'p','اختيارات «اختار فيلم» وما بعدها تتطلب 4.3.0 أو أحدث وتخضع للمفتاح العام وإمكانات المنصة. مشاركة التقدم تتطلب اشتراكًا نشطًا غير تجريبي. قصص الأنبياء للأطفال · من إصدار 4.2.6، يشمل الاختيار وضع الأطفال وقسم القرآن وبطاقة العرض. يلزم تفعيل قصص الأنبياء والمفتاح العام في GRINTA Studio.');
+      el(c,'p','اختيارات «اختار فيلم» وما بعدها تتطلب 4.3.0 أو أحدث وتخضع للمفتاح العام وإمكانات المنصة. مشاركة التقدم تتطلب اشتراكًا نشطًا غير تجريبي. قصص الأنبياء للأطفال · من إصدار 4.2.6، يشمل الاختيار وضع الأطفال وقسم القرآن وبطاقة العرض. يلزم تفعيل قصص الأنبياء والمفتاح العام في GRINTA Studio. من 4.3.1 على LG وفي مشروع iOS، الفيديوهات المحلية لها اختصار في الرئيسية دون فتح مكتبة القصص الخارجية.');
       const compare=el(c,'div',null,'ccMatrix');
       ['الخدمة','Free','Pro'].forEach(t=>el(compare,'b',t));
       for(const [key,title] of FEATURES){
@@ -2149,8 +2149,23 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           check.onchange=()=>{draft[k][key]=check.checked;settingsDirty=true;preview()}
         }
       }
+      const notice=el(c,'div');notice.setAttribute('role','status');
       const view=el(c,'div');
       function preview(){
+        notice.replaceChildren();
+        const controls=S.set.support?.studio4?.controls||{};
+        const deps={young:['stories'],finder:['library','vod'],form:['matches'],rewards:['young','stories']};
+        const global={finder:['picks'],adaptive:['player'],form:['sports'],pairqr:['sync'],resume:['sync'],rewards:['young']};
+        for(const k of ['free','pro']){
+          const issues=[];
+          for(const [id,name] of FEATURES){
+            if(draft[k][id]===false)continue;
+            const missing=(deps[id]||[]).filter(key=>draft[k][key]===false).map(key=>FEATURES.find(item=>item[0]===key)?.[1]||key);
+            if(missing.length)issues.push(name+' يحتاج '+missing.join(' و'));
+            if(controls[id]===false||(global[id]||[]).some(x=>controls[x]===false))issues.push(name+' موقوف من استوديو الرئيسية')
+          }
+          if(issues.length)line(notice,k.toUpperCase()+' · '+issues.join('، '))
+        }
         view.replaceChildren();for(const tier of ['free','pro']){
           const changed=FEATURES.filter(([key])=>(draft[tier][key]!==false)!==(base[tier]?.[key]!==false));
           const affected=S.dev.filter(d=>{const l=licOf(d);if(tier==='free')return !l&&trialState(d)==='active'&&changed.length;return l&&licState(l)==='active'&&changed.some(([k])=>l.features?.[k]!==false&&!l.features?.['grant_'+k])});
