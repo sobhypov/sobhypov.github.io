@@ -8,7 +8,7 @@
 
   var FEATURES = [
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
-    ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا']
+    ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا']
   ];
   var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
   var ONLINE_MS = 3 * 60 * 1000;
@@ -2118,6 +2118,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
 
     function features(v){
       v.replaceChildren();const c=card(v,'خدمات Free وPro');const base=S.set.support?.tierFeatures||{},draft=JSON.parse(JSON.stringify(base));for(const k of ['free','pro'])draft[k]||={};
+      el(c,'p','قصص الأنبياء للأطفال · من إصدار 4.2.6، يشمل الاختيار وضع الأطفال وقسم القرآن وبطاقة العرض. يلزم تفعيل قصص الأنبياء والمفتاح العام في GRINTA Studio.');
       const compare=el(c,'div',null,'ccMatrix');
       ['الخدمة','Free','Pro'].forEach(t=>el(compare,'b',t));
       for(const [key,title] of FEATURES){

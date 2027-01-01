@@ -891,7 +891,7 @@ html[lang=en] .g41,html[lang=en] .g4bar,html[lang=en] .gr-mobile-offer-copy{dire
   return gate&&gate.version===window.GRINTA_VERSION&&Date.parse(gate.until)>Date.now()?gate.mode:'normal'
  };
  window.grYoungEnabled=function(){
-  return !!(grStoryMode()!=='off'&&window.Cloud&&Cloud.allowed&&Cloud.allowed('stories')&&(!Cloud.support||(((Cloud.support()||{}).studio4||{}).controls||{}).young!==false))
+  return !!(grStoryMode()!=='off'&&window.Cloud&&Cloud.allowed&&Cloud.allowed('stories')&&Cloud.allowed('young')&&(!Cloud.support||(((Cloud.support()||{}).studio4||{}).controls||{}).young!==false))
  };
  window.grBook=function(){
   if(!grYoungEnabled()||document.querySelector('.gr-book'))return;
