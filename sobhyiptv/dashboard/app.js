@@ -8,7 +8,8 @@
 
   var FEATURES = [
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
-    ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا']
+    ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا'],
+    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي للويب'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة']
   ];
   var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
   var ONLINE_MS = 3 * 60 * 1000;
@@ -2046,7 +2047,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة'};
       const ctrl=draft.controls||={};
       const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
-      for(const [key,label] of Object.entries({visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
+      for(const [key,label] of Object.entries({adaptive:'خفض الجودة عند تكرار التقطيع في HLS التلقائي',voice:'البحث الصوتي بموافقة المشاهد في المتصفحات الداعمة',pairqr:'عرض رمز الربط على التلفزيون كرمز QR',finder:'اختار فيلم · فلاتر اللغة والمدة والنوع والتقييم',resume:'مشاركة موضع التشغيل بين الأجهزة المرتبطة بموافقة المشاهد',form:'حصيلة الفريق والمواجهات السابقة',rewards:'نجوم إكمال قصص الأطفال على الجهاز',visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
         const l=el(options,'label',label);const cb=el(l,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
         cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
       }
@@ -2057,7 +2058,22 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const policy=menu(scoped,{normal:'الإعداد المعتاد',off:'إخفاء القسم والبطاقة',noslide:'إخفاء البطاقة فقط'},activeGate.mode||'normal',()=>{settingsDirty=true});
       build.oninput=()=>{settingsDirty=true};
       el(scoped,'p','يؤثر على كل أجهزة الإصدار المكتوب من 4.2.5 فأحدث. لا يفتح ميزة مغلقة ولا يغيّر الاشتراكات.');
-      const stats=card(v,'استخدام الواجهة · GRINTA 4.1');
+      const adoption=card(v,'متابعة انتشار التحديث');
+      if(!demo){
+       const seen=S.dev.filter(d=>Date.parse(d.last_seen)>=Date.now()-7*86400000&&Date.parse(d.last_seen)<=Date.now()+60000);
+       const versions=new Map();
+       for(const device of seen){
+        const key=(device.platform||'غير معروف')+' · '+(device.app_version||'بدون إصدار');
+        versions.set(key,(versions.get(key)||0)+1)
+       }
+       line(adoption,'أجهزة ظهرت خلال آخر ٧ أيام في بيانات اللوحة · '+seen.length);
+       if(seen.length)table(adoption,['المنصة والإصدار','الأجهزة','الحصة'],Array.from(versions).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,n])=>[k,n,(100*n/seen.length).toFixed(1)+'%']));
+       const active=S.lic.filter(x=>x.status==='active'&&x.expires_at&&Date.parse(x.expires_at)>Date.now()&&Date.parse(x.expires_at)<=Date.now()+7*86400000);
+       const recent=new Set(seen.map(d=>d.license_id).filter(Boolean));
+       line(adoption,'اشتراكات تنتهي خلال أسبوع · '+active.length+'، منها بلا نشاط جهاز خلال آخر أسبوع · '+active.filter(l=>!recent.has(l.id)).length);
+       action(adoption,'مراجعة الاشتراكات',()=>jump('codes'))
+      }else line(adoption,'يتطلب حساب الإدارة المتصل.');
+      const stats=card(v,'استخدام الواجهة وجودة التشغيل · GRINTA');
       el(stats,'p','الأعداد تخص الأجهزة الموافقة فقط، حسب توقيت القاهرة. ضغطات الأقسام تختلف عن المشاهدات. تشغيل الفيديو والانتظار يخصان المشغل المرئي المدعوم في الويب. تُدمج الأحداث المتطابقة خلال ثانيتين.');
       const range=menu(stats,{'1':'اليوم','7':'٧ أيام','30':'٣٠ يومًا'},'7',report);
       const platforms=menu(stats,{'all':'كل المنصات',android:'Android',tizen:'Samsung',web:'ويب',ios:'iOS',webos:'webOS',lg:'LG',other:'أخرى'},'all',report);
@@ -2074,6 +2090,11 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           const totals={};for(const r of all)if(platforms.value==='all'||r.channel===platforms.value)totals[r.event]=(totals[r.event]||0)+Number(r.total);
           const list=Object.entries(totals).sort((a,b)=>b[1]-a[1]);chart.replaceChildren();
           if(!list.length)return el(chart,'p','لا توجد أحداث مسجلة في هذه الفترة لهذا الاختيار.');
+          if(totals.play>0){
+            const ratio=n=>(100*(n||0)/totals.play).toLocaleString('ar-EG',{maximumFractionDigits:1});
+            el(chart,'p','لكل ١٠٠ بداية تشغيل مسجلة · انتظار '+ratio(totals.stall)+' · أخطاء '+ratio(totals.error));
+            el(chart,'small','معدلات أحداث من الأجهزة المشاركة. قد يتكرر الحدث في نفس التشغيل. لا تقيس عدد المشاهدين أو نسبة نجاح التشغيل.')
+          }
           for(const [key,n] of list){
             const line=el(chart,'div');el(line,'b',(names[key]||key)+' · '+n.toLocaleString('ar-EG'));
             const bar=el(line,'progress');bar.max=list[0][1];bar.value=n;bar.style.cssText='width:100%;accent-color:#26baa0;height:14px';bar.setAttribute('aria-label',names[key]||key)
@@ -2118,7 +2139,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
 
     function features(v){
       v.replaceChildren();const c=card(v,'خدمات Free وPro');const base=S.set.support?.tierFeatures||{},draft=JSON.parse(JSON.stringify(base));for(const k of ['free','pro'])draft[k]||={};
-      el(c,'p','قصص الأنبياء للأطفال · من إصدار 4.2.6، يشمل الاختيار وضع الأطفال وقسم القرآن وبطاقة العرض. يلزم تفعيل قصص الأنبياء والمفتاح العام في GRINTA Studio.');
+      el(c,'p','اختيارات «اختار فيلم» وما بعدها تتطلب 4.3.0 أو أحدث وتخضع للمفتاح العام وإمكانات المنصة. مشاركة التقدم تتطلب اشتراكًا نشطًا غير تجريبي. قصص الأنبياء للأطفال · من إصدار 4.2.6، يشمل الاختيار وضع الأطفال وقسم القرآن وبطاقة العرض. يلزم تفعيل قصص الأنبياء والمفتاح العام في GRINTA Studio.');
       const compare=el(c,'div',null,'ccMatrix');
       ['الخدمة','Free','Pro'].forEach(t=>el(compare,'b',t));
       for(const [key,title] of FEATURES){
