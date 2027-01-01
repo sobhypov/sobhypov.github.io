@@ -491,8 +491,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       (l.note?'<p>'+esc(l.note)+'</p>':'')+
       devices.map(function(d,i){return '<button class="item" data-device="'+i+'">'+esc(devName(d))+' · '+esc(d.platform||'')+' · '+(online(d)?'أونلاين':'آخر ظهور '+ago(d.last_seen))+'</button>';}).join('')+
       '<div class="acts">'+(l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
+      (l.plan!=='lifetime'&&l.status!=='revoked'&&l.expires_at?'<button class="btn sm ok" data-extend-license>تمديد الاشتراك</button>':'')+
       '<button class="btn sm" data-message>رسالة للجهاز</button><button class="btn sm" data-close>إغلاق</button></div>',function(w,close){
         $('[data-message]',w).onclick=function(){if(!devices.length)return toast('مفيش جهاز مرتبط');msgSheet(devices[0]);};
+        var ext=$('[data-extend-license]',w);if(ext)ext.onclick=function(){extendLicenseSheet(l);};
         $$('[data-device]',w).forEach(function(b){b.onclick=function(){detailDevice(devices[+b.dataset.device]);};});
       });
   }
@@ -509,13 +511,61 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<p>انتهاء الاشتراك '+(l?(l.expires_at?fmtDate(l.expires_at):'مدى الحياة'):(/^9999-/.test(d.trial_until)?'غير محدودة':d.trial_until?fmtStamp(d.trial_until):'—'))+'</p>'+
       '<p>التواصل <span class="ltr">'+esc(l&&l.customer_phone||'غير مسجل')+'</span></p>'+
       '<div class="acts">'+(l&&l.customer_phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+waLink(l)+'">واتساب</a><a class="btn sm" href="tel:'+esc(l.customer_phone)+'">اتصال</a>':'')+
+      (!l&&d.trial_until&&!/^9999-/.test(d.trial_until)?'<button class="btn sm ok" data-trial-manage>'+(trialState(d)==='expired'?'إعادة تفعيل التجربة':'تمديد التجربة')+'</button>':'')+
+      (l&&l.plan!=='lifetime'&&l.status!=='revoked'&&l.expires_at?'<button class="btn sm ok" data-extend-license>تمديد الاشتراك</button>':'')+
       (l?'<button class="btn sm" data-license>تفاصيل الاشتراك</button>':'')+
       '<button class="btn sm" data-message>إرسال رسالة</button><button class="btn sm" data-close>إغلاق</button></div>',function(w,close){
         deviceRatings(d).then(function(rows){$('[data-device-rating]',w).textContent=ratingSummary(rows);},
           function(){$('[data-device-rating]',w).textContent='تعذّر تحميل التقييم';});
         var b=$('[data-license]',w); if(b)b.onclick=function(){detailLicense(l);};
+        var trial=$('[data-trial-manage]',w);if(trial)trial.onclick=function(){extendTrialSheet(d);};
+        var ext=$('[data-extend-license]',w);if(ext)ext.onclick=function(){extendLicenseSheet(l);};
         $('[data-message]',w).onclick=function(){msgSheet(d);};
       });
+  }
+  function periodSheet(title,currentEnd,onApply){
+    var old=Date.parse(currentEnd);
+    sheet('<h3>'+esc(title)+'</h3><p>اختار المدة. لو الفترة الحالية لسه سارية، الأيام الجديدة هتضاف بعد نهايتها؛ لو انتهت، هتبدأ من دلوقتي.</p>'+
+      '<label for="period-preset">المدة</label><select id="period-preset"><option value="7">٧ أيام</option><option value="14">١٤ يومًا</option><option value="30" selected>٣٠ يومًا</option><option value="custom">مدة مخصصة</option></select>'+
+      '<label id="period-custom-label" hidden for="period-custom">عدد الأيام · من ١ إلى ٣٦٥</label><input id="period-custom" type="number" min="1" max="365" value="30" hidden>'+
+      '<section class="card" id="period-preview" aria-live="polite">اعمل معاينة قبل التأكيد.</section>'+
+      '<div class="acts"><button class="btn" id="period-preview-btn">معاينة</button><button class="btn pri" id="period-apply-btn" disabled>تأكيد التمديد</button><button class="btn" data-close>إلغاء</button></div>',function(root,close){
+        var preset=$('#period-preset',root),custom=$('#period-custom',root),customLabel=$('#period-custom-label',root),preview=$('#period-preview',root),previewBtn=$('#period-preview-btn',root),apply=$('#period-apply-btn',root),next=null,days=0;
+        function clearPreview(){next=null;apply.disabled=true;preview.textContent='اعمل معاينة قبل التأكيد.';}
+        function readDays(){var n=preset.value==='custom'?Number(custom.value):Number(preset.value);return Number.isInteger(n)&&n>=1&&n<=365?n:0;}
+        function drawPreview(){
+          days=readDays();if(!days)return toast('المدة لازم تكون من يوم إلى ٣٦٥ يومًا');
+          var now=Date.now(),start=Number.isFinite(old)&&old>now?old:now;next=new Date(start+days*86400000).toISOString();
+          preview.innerHTML='<p>الانتهاء الحالي: '+fmtStamp(currentEnd)+'</p><p>بعد التمديد بـ '+days+' يوم: <b>'+fmtStamp(next)+'</b></p>';
+          apply.disabled=false;
+        }
+        preset.onchange=function(){var customMode=preset.value==='custom';custom.hidden=!customMode;customLabel.hidden=!customMode;clearPreview();};
+        custom.oninput=clearPreview;
+        previewBtn.onclick=drawPreview;
+        apply.onclick=async function(){
+          if(!next||!days)return;
+          if(!confirm('تأكيد تمديد الفترة '+days+' يومًا؟ موعد الانتهاء الجديد: '+fmtStamp(next)))return;
+          apply.disabled=true;previewBtn.disabled=true;
+          try{await onApply(days,next);close();toast('تم تمديد الفترة '+days+' يومًا');load().catch(err);}
+          catch(e){apply.disabled=false;previewBtn.disabled=false;err(e);}
+        };
+      });
+  }
+  function extendTrialSheet(d){
+    if(!d||d.license_id||!d.trial_until||/^9999-/.test(d.trial_until))return toast('التجربة غير متاحة للتمديد من هنا');
+    periodSheet(trialState(d)==='expired'?'إعادة تفعيل التجربة المجانية':'تمديد التجربة المجانية',d.trial_until,async function(days,next){
+      if(demo){d.trial_until=next;return;}
+      var row=await q(sb.from('devices').update({trial_until:next}).eq('id',d.id).eq('trial_until',d.trial_until).is('license_id',null).select('id,trial_until').single());
+      if(!row||row.id!==d.id)throw Error('تعذّر حفظ التجديد على الجهاز المحدد. حدّث بياناته وحاول مرة أخرى.');
+      d.trial_until=row.trial_until;
+    });
+  }
+  function extendLicenseSheet(l){
+    if(!l||l.plan==='lifetime'||l.status==='revoked'||!l.expires_at)return toast('الاشتراك غير متاح للتمديد من هنا');
+    periodSheet('تمديد اشتراك '+(l.customer_name||l.code||'العميل'),l.expires_at,async function(days){
+      if(demo){l.expires_at=new Date(Math.max(Date.now(),Date.parse(l.expires_at))+days*86400000).toISOString();return;}
+      await q(sb.rpc('admin_extend',{p_license:l.id,p_days:days}));
+    });
   }
   function deviceList(title,devices) {
     sheet('<h3>'+esc(title)+'</h3><div class="list">'+(devices.length?devices.map(function(d,i){
