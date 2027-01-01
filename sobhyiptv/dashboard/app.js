@@ -2046,7 +2046,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة'};
       const ctrl=draft.controls||={};
       const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
-      for(const [key,label] of Object.entries({visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',sports:'المركز الرياضي',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
+      for(const [key,label] of Object.entries({visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
         const l=el(options,'label',label);const cb=el(l,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
         cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
       }

@@ -40,6 +40,7 @@ function show(title,draw){
  function line(s){var t=node(wrap,'div',s,'muted41');t.style.width='100%';return t}
  draw(add,line,report,wrap);
  add('إغلاق',close);
+ if(title==='المركز الرياضي')box.classList.add('sports422');
  var first=box.querySelector('button');
  if(tv)App.modal({title:title,body:[box],focus:first,cleanup:function(){if(dialog===box){dialog=null;epoch++}}});
  else first.focus({preventScroll:true});
@@ -158,14 +159,28 @@ function account(){
   }).catch(function(){msg('تعذر الاتصال بحساب جرينتا. راجع الاتصال والاشتراك.')})
  })
 }
+window.grTechnical={player:player,account:account,customize:personalize,can:can};
 function sport(){
+ if(!can('sports')||!Cloud.allowed('matches'))return;
  show('المركز الرياضي',function(add,line){
   var hidden=!!Store.get('hideScores');
   line(hidden?'إخفاء النتائج مفعّل للفريق':'تابع مباريات فريقك وأخبار اللاعبين وتنبيهات الأهداف');
   if(window.FanZone&&Cloud.allowed('matches'))add('فريقي والمباريات',function(){close();FanZone.open()},'main41');
   if(tv&&Screens.matches&&Cloud.allowed('matches'))add('مباريات اليوم',function(){close();App.go('matches')});
   if(tv&&Screens.tables&&Cloud.allowed('tables'))add('الترتيب والهدافون',function(){close();App.go('tables')});
-  if(Cloud.allowed('news'))add(tv?'الأخبار':'أخبار اليوم',function(){close();if(tv)App.go('news');else document.getElementById('open-daily').click()});
+  if(Cloud.allowed('news'))add('أخبار الرياضة',function(){
+   close();
+   if(tv){window.grSportsNews=true;App.go('news');return}
+   document.getElementById('open-daily').click();
+   var attempts=0,wait=setInterval(function(){
+    var tabs=document.querySelector('.daily-filters');
+    var b=tabs&&Array.from(tabs.querySelectorAll('button')).find(n=>['الرياضة','Sports'].includes(n.textContent.trim()));
+    if(!b){if(++attempts>=40)clearInterval(wait);return}
+    clearInterval(wait);b.click();
+    var section=tabs.closest('section')||tabs;section.style.scrollMarginTop='90px';section.style.minHeight='calc(100vh - 90px)';
+    requestAnimationFrame(()=>section.scrollIntoView({block:'start'}))
+   },80)
+  });
   add(hidden?'إظهار نتائج الفريق':'إخفاء نتائج الفريق',function(){Store.set('hideScores',!hidden);sport()});
   if(!hidden)add(Store.get('goalAlerts')===false?'تشغيل تنبيهات الأهداف':'إيقاف تنبيهات الأهداف',function(){Store.set('goalAlerts',Store.get('goalAlerts')===false);sport()})
  })
@@ -244,6 +259,7 @@ function guide(valid,go){
 }
 function refresh(){
  if(!window.Cloud||!Cloud.support||!Cloud.allowed||!window.Store)return;
+ document.querySelectorAll('.fz-entry').forEach(b=>b.hidden=!can('sports')||!Cloud.allowed('matches'));
  var host=document.querySelector('.home2:not(.search-screen) .home-inner')||document.querySelector('#cinema-home:not([hidden])');
  if(!host)return;
  tv=host.classList.contains('home-inner');
@@ -267,6 +283,7 @@ function refresh(){
   if(k==='matches'&&can('sports'))return sport();
   if(tv)App.go(k);else find(k).click()
  }
+ window.grOpenGuide=()=>guide(valid,go);
  keys=keys.filter(function(k,i,a){return a.indexOf(k)===i&&valid(k)}).slice(0,6);
  var smart=can('smart')&&p.smart!==false&&Array.isArray(p.recent)&&p.recent.length>0;
  if(smart){
@@ -288,7 +305,7 @@ function refresh(){
  function desk(){
   show('مساحتي',function(add,line){
    add('حساب جرينتا والربط',account,'main41');
-   add('تخصيص الرئيسية',personalize);
+   add('تخصيص الرئيسية',personalize);add('اللغة / Language',()=>{close();grLanguage(false)});
    if(can('guide'))add('مساعد جرينتا',function(){guide(valid,go)});
    if(can('player'))add('المشغل ومؤقت النوم',player);
    if(can('sports')&&Cloud.allowed('matches')&&window.FanZone)add('المركز الرياضي',sport);
@@ -327,8 +344,19 @@ html.g42 :is(#more-sheet,#gr-settings,.fz-panel,#modal-box,.theme-box,.touch-ove
 html.g42 :is(#extra-mobile,#catalog,#dev-mobile,#daily-mobile,.search-screen,.settings-inner) :is(h2,h3){border-inline-start:4px solid var(--gr41,#81ecd1);padding-inline-start:12px;line-height:1.5}
 html.g42 :is(#catalog,#extra-mobile,.search-screen,#gr-settings,.fz-panel,#modal-box) :is(input,select){background:#102033;color:#f4f9ff;border:1px solid #456078;border-radius:13px;min-height:44px}
 html.g42 :is(#catalog,#extra-mobile,.search-screen,#gr-settings,.fz-panel,#modal-box) :is(input,button,select):focus-visible{outline:2px solid var(--gr41,#85efd2)}
-html.g42 :is(#sidebar,#cinema-nav){background:linear-gradient(155deg,#142337,#09111e);border-color:#34465b}
-html.g42 .nav-item.active{box-shadow:inset -4px 0 var(--gr41,#81ecd1);background:#ffffff12}
+html.g42 #cinema-nav{background:linear-gradient(155deg,#142337,#09111e);border-color:#34465b}
+html.g42 #sidebar .nav-item.active{box-shadow:inset -4px 0 var(--ac);background:var(--ac-soft);color:var(--t1)}
+html.g42 #sidebar .nav-item.focused{outline-color:var(--ac);background:var(--ac-soft);color:var(--t1)}
+html.g42 #sidebar .nav-item.focused .ic{color:inherit}
+html.g42 #sidebar .nav-item:not(.active):not(.focused){color:var(--t2)}
+html body .news-detail{background:var(--s1);color:var(--t1)}
+html body .news-detail .ntitle{color:var(--t1)}
+html body .news-detail .ndesc,html body .news-detail .imeta{color:var(--t2)}
+html body .card-clubnews b{color:#fff!important;text-shadow:0 1px 4px #000}
+html body .card-clubnews:before{background:linear-gradient(transparent,#060913c9 40%,#060913fa)!important}
+html[data-club="8201"]:not(.ramadan) body .club-card :is(h2,p,bdi,small),html[data-club="8201"]:not(.ramadan) body .hero :is(.h-title,.h-plot,.h-kicker,.h-meta){color:#142037!important;text-shadow:none!important}
+html[data-club="8201"]:not(.ramadan) body .hero-content{background:linear-gradient(270deg,#fffffffa,#fffffff2 85%,transparent);border-radius:18px;padding:14px 20px}
+html[data-club="8201"]:not(.ramadan) #sidebar .nav-item.focused .ic{color:white!important}
 html.g42 :is(.fz-nav,.more-grid) button{min-height:44px;border-radius:14px}
 html.g42 :is(#play-options,#stop,#fullscreen){border-radius:12px;background:#172537;color:#fff}
 html.g42 :is(#pl-bar,#gr-transport){background:linear-gradient(0deg,#030913f7,#0a192ad9);border-radius:18px}
@@ -368,4 +396,524 @@ body #cinema-home .hero-copy .hero-tag{color:#fff;background:#121826aa;border:1p
 `;
  document.head.appendChild(style);
  document.addEventListener('load',function(e){var im=e.target;if(!im.matches||!im.matches('.cinema-hero img.hero-image'))return;var hero=im.closest('.cinema-hero');hero.classList.toggle('wide43',im.naturalWidth>im.naturalHeight*1.2);if(!hero.classList.contains('score-slide')){var bg=hero.firstElementChild;if(bg&&bg.tagName==='DIV'){bg.style.backgroundImage='url('+JSON.stringify(im.src)+')';bg.style.filter='blur(24px) brightness(.55)';bg.style.transform='scale(1.2)'}}},true)
+})();
+
+// GRINTA interface language and content selection
+(function(){
+ var key='grinta.ui.language',language=null;
+ try{language=localStorage.getItem(key)}catch(e){}
+ var english=language==='en';
+ window.grSummary=function(){
+  for(var s of arguments){
+   if(typeof s!=='string')continue;
+   var a=(s.match(/[ء-ي]/g)||[]).length,b=(s.match(/[a-z]/gi)||[]).length;
+   if(english?b>a:a>b)return s
+  }
+  return ''
+ };
+ var labels=Object.fromEntries(`ضيف اشتراكك|Add a subscription
+اشتراك البرنامج - تجربة غير محدودة|App subscription - Unlimited trial
+تجربة غير محدودة|Unlimited trial
+اشتراك مدى الحياة|Lifetime membership
+إسلاميات|Faith
+الماتشات|Matches
+الجداول|Standings
+باقات التجديد|Renewal plans
+تفاصيل الاشتراك ›|Plan details ›
+أسبوع|Week
+شهر|Month
+سنة|Year
+باقه اسبوعيه|Weekly plan
+باقه شهريه|Monthly plan
+باقه سنويه|Annual plan
+مشاهدة القنوات المجانية|Watch free channels
+تجديد اشتراك IPTV|Renew IPTV subscription
+إعداد مزوّد الخدمة أو إضافة قائمة M3U|Set up a provider or add an M3U playlist
+كلمة السر|Password
+اتصال|Connect
+إضافة اشتراك البرنامج|Add app subscription
+كود التفعيل|Activation code
+حفظ وتفعيل|Save and activate
+قنوات مجانية|Free channels
+القنوات المجانية|Free channels
+نقل الاشتراك|Transfer subscription
+تجديد الاشتراك|Renew subscription
+تسجيل الدخول بالكود|Sign in with a code
+أدخل كود التفعيل|Enter activation code
+اختر ملف المشاهدة|Select a profile
+تغيير الملف|Switch profile
+إضافة ملف|Add profile
+إدارة الملفات|Manage profiles
+وضع الأطفال|Kids mode
+الفريق المفضل|Favorite team
+اختر فريقك|Choose your team
+اختر الثيم|Choose a theme
+كل الدوريات|All leagues
+ابحث باسم النادي|Search by club
+ناديك المفضل|Favorite club
+غيّر فريقك|Change your team
+تفاصيل الخبر|Read story
+مباريات الفريق|Team matches
+آخر النتائج|Latest results
+تابع مباريات فريقك وأخبار اللاعبين وتنبيهات الأهداف|Follow fixtures, player news and goal alerts
+إخفاء النتائج مفعّل للفريق|Scores hidden for this team
+جارٍ تحديث بيانات الفريق…|Refreshing team data…
+لا توجد مواعيد متاحة حاليًا|No upcoming fixtures available
+لم يصل ترتيب موثّق للدوري.|Standings are unavailable
+لم يصل سجل موثّق لهذا الفريق بعد.|No results available
+يظهر التشكيل عند وصول قائمة أساسية مؤكدة للمباراة.|The lineup will appear once confirmed
+المصادر المفعّلة|Enabled sources
+حسب المدينة المحددة|Based on your city
+مواقيت الصلاة|Prayer times
+إعدادات الصلاة والأخبار|Prayer and news settings
+الفجر|Dawn
+الشروق|Sunrise
+الظهر|Noon
+العصر|Afternoon
+المغرب|Sunset
+العشاء|Night
+جارٍ تحميل الأخبار|Loading news
+لا توجد أخبار|No news
+الراديو والقرآن|Radio and Quran
+استكشف الإذاعات ←|Explore radio →
+اختار القارئ|Choose a reciter
+جرّب GRINTA Free · الراديو|Explore GRINTA Free · Radio
+من القاهرة للعالم العربي، اختار محطتك المفضلة|Choose your favorite radio station
+فيلم مميز|Featured movie
+مسلسل مميز|Featured series
+▶ تشغيل|▶ Play
+البحث الشامل|Global search
+العودة للرئيسية|Back to home
+إرسال|Send
+متصل|Online
+غير متصل|Offline
+الإشعارات|Notifications
+الخصوصية والبيانات|Privacy and data
+تلقائي|Automatic
+الافتراضي|Default
+الاشتراكات|Subscriptions
+تفعيل|Activate
+تجديد|Renew
+الدعم|Support
+تواصل معنا|Contact us
+إعدادات المشغل|Player settings
+الرقابة الأبوية|Parental controls
+الشاشة الرئيسية|Home screen
+حول البرنامج|About
+معلومات الجهاز|Device info
+تحديث البرنامج|Update app
+العودة|Back
+جديد|New
+استماع|Listen
+ابدأ الآن|Start now
+الرئيسية|Home
+القنوات|Channels
+مباشر|Live
+القنوات المباشرة|Live TV
+القنوات اللايف|Live TV
+أفلام|Movies
+الأفلام|Movies
+المسلسلات|TV shows
+مسلسلات|TV shows
+المكتبة|Library
+مكتبة|Library
+مكتبة الأفلام|Movie library
+مكتبة الأفلام والمسلسلات|Movies and shows
+سوق جرينتا|Grinta Market
+المزيد|More
+الإعدادات|Settings
+إعدادات|Settings
+ترتيب|Reorder
+اسحب لتغيير الترتيب|Drag to reorder
+تخصيص الرئيسية|Customize home
+حساب جرينتا والربط|Account and devices
+المشغل ومؤقت النوم|Player and sleep timer
+فحص التحديثات|Check for updates
+الحساب والاشتراكات|Account and subscriptions
+اشتراك القنوات وتفعيل البرنامج|Channel subscription and activation
+المظهر والفريق|Appearance and team
+الثيمات والتبديل التلقائي والفريق المفضل|Themes, schedules and favorite team
+العائلة|Family
+الملفات الشخصية ووضع الأطفال|Profiles and parental controls
+الدعم الفني|Support
+الرسائل والتواصل مع الدعم|Messages and support
+الصلاة والأخبار|Prayer and news
+مواعيد الصلاة والتنبيهات والأخبار|Prayer times, reminders and news
+اللغة|Language
+تغيير اللغة|Change language
+لا يوجد ملخص متاح بهذه اللغة|No summary available in this language
+الأخبار|News
+آخر الأخبار|Latest news
+أخبار الرياضة|Sports news
+مواقيت اليوم|Prayer times
+الصلاة التالية|Next prayer
+السياسة|Politics
+الفن|Arts
+عام|General
+الرياضة|Sports
+المركز الرياضي|Sports center
+فريقي والمباريات|My team and matches
+المباريات|Matches
+مباريات اليوم|Today’s matches
+الترتيب والهدافون|Standings and top scorers
+المباراة القادمة|Next match
+المباريات القادمة|Upcoming matches
+آخر خمس مباريات|Last five matches
+الترتيب|Standings
+التشكيل|Lineup
+متابعة الفرق|Follow teams
+التنبيهات|Alerts
+المصادر|Sources
+إغلاق ×|Close ×
+إظهار نتائج الفريق|Show scores
+إخفاء نتائج الفريق|Hide scores
+تشغيل تنبيهات الأهداف|Enable goal alerts
+إيقاف تنبيهات الأهداف|Disable goal alerts
+تحديث بيانات الفريق|Refresh team
+مركز الفريق|Team center
+مركز الرياضة|Sports center
+تغيير الفريق|Change team
+المفضل|Favorite
+المفضلة|Favorites
+المفضلات|Favorites
+قائمتي|My list
+قائمتي وأكمل المشاهدة|My list and continue watching
+أكمل المشاهدة|Continue watching
+متابعة المشاهدة|Continue watching
+المشاهدة لاحقًا|Watch later
+شاهد الآن|Watch now
+مشاهدة|Watch
+تشغيل|Play
+استكمال|Resume
+التفاصيل|Details
+المواسم|Seasons
+الحلقات|Episodes
+الأعلى تقييمًا|Top rated
+الأحدث|Latest
+عرض الكل|View all
+الكل|All
+عرض المزيد|Show more
+اقرأ المزيد|Read more
+عرض أقل|Show less
+إضافة للمفضلة|Add to favorites
+حذف من المفضلة|Remove from favorites
+وصول سريع|Quick access
+الأقرب لذوقك|Picked for you
+مساحتي|My space
+مساعد جرينتا|Grinta assistant
+الثيم|Theme
+الثيمات|Themes
+الملفات|Profiles
+الملفات الشخصية|Profiles
+ملفات المشاهدة|Viewer profiles
+الملف الشخصي|Profile
+ضيف اشتراك|Add subscription
+إضافة اشتراك|Add subscription
+اشتراك القنوات|Channel subscription
+اشتراك البرنامج|App subscription
+تفعيل البرنامج|Activate app
+مدى الحياة|Lifetime
+اسم المستخدم|Username
+كلمة المرور|Password
+اسم الاشتراك|Subscription name
+رابط السيرفر|Server URL
+دخول|Sign in
+تسجيل الدخول|Sign in
+تسجيل الخروج|Sign out
+تخطي|Skip
+تخطّي|Skip
+متابعة|Continue
+بدء الاستخدام|Get started
+رجوع|Back
+عودة|Back
+إغلاق|Close
+تحديث|Refresh
+حفظ|Save
+تأكيد|Confirm
+إلغاء|Cancel
+موافق|OK
+نعم|Yes
+لا|No
+تم|Done
+فتح|Open
+تعديل|Edit
+إضافة|Add
+حذف|Delete
+التالي|Next
+السابق|Previous
+بحث|Search
+البحث|Search
+ابحث|Search
+رسائل|Messages
+الرسائل|Messages
+الراديو|Radio
+راديو|Radio
+القرآن الكريم|Holy Quran
+القرآن|Quran
+القرآن وقصص الأنبياء|Quran and stories
+قصص الأنبياء|Stories of the prophets
+اختر القارئ|Choose a reciter
+استمع للقصص|Listen to stories
+إعادة المحاولة|Retry
+جارٍ التحميل…|Loading…
+جاري التحميل…|Loading…
+شغال|On
+مقفول|Off
+مفعل|Enabled
+غير مفعل|Disabled
+المشغل|Player
+الصوت|Audio
+الترجمة|Subtitles
+الجودة|Quality
+السرعة|Speed
+سرعة التشغيل|Playback speed
+مؤقت النوم|Sleep timer
+الخصوصية|Privacy
+سياسة الخصوصية|Privacy policy`.split('\n').map(s=>s.split('|')));
+ function translate(n){
+  if(n.nodeType===3){
+   var raw=n.data,match=raw.trim(),word=labels[match];
+   if(!word&&match.startsWith('اشتراك البرنامج -'))word=match.replace('اشتراك البرنامج','App subscription').replace('تجربة غير محدودة','Unlimited trial').replace('مدى الحياة','Lifetime').replace('ينتهي في','expires');
+   if(!word&&/^[0-9]+ (مباراة|نقطة|حلقة|مواسم|صوت)$/.test(match))word=match.replace(/[^ ]+$/,k=>({'مباراة':'played','نقطة':'pts','حلقة':'episodes','مواسم':'seasons','صوت':'votes'})[k]);
+   if(!word&&/^(مساحتي|الرسائل) · \d+$/.test(match))word=match.replace(/^[^ ]+/,k=>labels[k]);
+   if(typeof word==='string'&&n.parentElement&&!n.parentElement.closest('script,style,textarea,[contenteditable=true],.daily-news,.gr-lang'))n.data=raw.replace(match,word);
+   return
+  }
+  if(n.nodeType!==1)return;
+  for(var attr of ['title','placeholder','aria-label']){
+   var v=n.getAttribute(attr);if(v&&typeof labels[v]==='string')n.setAttribute(attr,labels[v])
+  }
+  for(var c of n.childNodes)translate(c)
+ }
+ if(english){
+  document.documentElement.lang='en';document.documentElement.dir='ltr';
+  new MutationObserver(events=>events.forEach(e=>{if(e.type==='characterData')translate(e.target);else e.addedNodes.forEach(translate)})).observe(document.body,{childList:true,subtree:true,characterData:true});
+  translate(document.body)
+ }
+ window.grLanguage=function(first){
+  if(document.querySelector('.gr-lang'))return;
+  var old=document.activeElement,box=document.createElement('dialog');
+  box.className='gr-lang';box.dir='ltr';box.style.cssText='position:fixed;inset:0;margin:auto;z-index:2147483647;background:#101c2c;color:white;text-align:center;width:min(88vw,420px);padding:26px;border:1px solid #557381;border-radius:24px;box-shadow:0 0 0 200vmax #030711df';
+  box.innerHTML='<strong style="color:#8feecb;letter-spacing:.18em">GRINTA</strong><h2>اختر لغة العرض</h2><p>Choose your language</p>';
+  var options=[];
+  function dismiss(){window.removeEventListener('keydown',keys,true);box.remove();if(old&&old.isConnected)old.focus()}
+  function keys(e){
+   var k=e.keyCode;if(![13,27,37,38,39,40,10009,461].includes(k))return;
+   e.stopImmediatePropagation();e.preventDefault();
+   var i=Math.max(0,options.indexOf(document.activeElement));
+   if(k===13)options[i].click();else if(k>=37&&k<=40)options[(i+(k<39?options.length-1:1))%options.length].focus();else if(!first)dismiss()
+  }
+  function add(s,fn){var b=document.createElement('button');b.textContent=s;b.style.cssText='display:block;width:100%;padding:14px;margin:10px 0;border:1px solid #678297;border-radius:14px;color:white;background:#21354a;font-size:19px';b.onfocus=()=>b.style.outline='3px solid #8feecb';b.onblur=()=>b.style.outline='none';b.onclick=fn;box.append(b);options.push(b)}
+  ['ar','en'].forEach(code=>add(code==='ar'?'العربية':'English · Beta',()=>{
+   try{localStorage.setItem(key,code)}catch(e){dismiss();return}
+   dismiss();if(code!==(language||'ar'))location.reload()
+  }));
+  if(!first)add(english?'Back':'رجوع',dismiss);
+  document.body.append(box);if(box.showModal)box.showModal();else box.setAttribute('open','');
+  window.addEventListener('keydown',keys,true);options[english?1:0].focus()
+ };
+ if(!language)try{
+  if(Object.keys(localStorage).some(k=>/^lawhati_(profiles|viewer|club|accounts|subs|fav|theme|playlists)/.test(k)))localStorage.setItem(key,'ar');
+  else setTimeout(()=>window.grLanguage(true),300)
+ }catch(e){}
+})();
+
+// Keep news cards legible even when the club palette is nearly white.
+(function(){
+ var style=document.createElement('style');
+ style.textContent=`
+html body .team-row button,html body .daily-dashboard .daily-news>*{background:#152134!important;color:#f7faff!important;border:1px solid #ffffff30!important}
+html body .team-row button :is(b,span),html body .daily-dashboard .daily-news :is(b,h3,span,p){color:inherit!important}
+html body .team-row button small,html body .daily-dashboard .daily-news small{color:#cfdded!important;opacity:1!important}
+html body .cinema-hero .hero-copy :is(h1,p){color:white!important;text-shadow:0 2px 6px #000,0 1px 16px #000!important}
+html body .fz-hero{background:linear-gradient(105deg,#08132260,#081322eb 37%,#081322 100%),var(--team)!important}
+html body .fz-lead,html body .fz-lead h2,html body .fz-lead p{color:#fff!important}
+html body .fz-selected,html body .fz-selected *{color:#091928!important}
+.fz-art .kit-real{position:absolute;inset:5%;width:90%;height:80%;object-fit:contain;border-radius:10px}
+.fz-art .kit-date{position:absolute;bottom:3%;padding:3px 7px;border-radius:8px;font-size:.68em;background:#07121edb;color:white;direction:ltr}
+#more-sheet .more-heading button{min-height:42px}
+#more-sheet.reorder .more-grid button{touch-action:none;user-select:none;outline:1px dashed #8feecb;cursor:grab}
+#more-sheet.reorder .more-grid .moving{opacity:.6;outline:3px solid #8feecb}
+#more-sheet button[data-duplicate],html body .fz-entry[hidden]{display:none!important}
+html body .read-dark,html body .read-dark :is(b,small,span,h2,h3){color:#080e17!important;text-shadow:none!important}
+html body .read-light,html body .read-light :is(b,small,span,h2,h3){color:#fff!important;text-shadow:none!important}
+`;
+ document.head.append(style);
+ function light(s){
+  var m=s.match(/[\d.]+/g);if(!m||m.length<3||+m[3]<.88)return null;
+  return m.slice(0,3).reduce((sum,x,i)=>{var c=x/255;return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4))},0)
+ }
+ var pending=false;
+ function schedule(){
+  if(pending||document.hidden)return;pending=true;
+  requestAnimationFrame(()=>{
+   pending=false;
+   document.querySelectorAll('.team-heading button,.team-grid button,.daily-filters button,.hero-buttons button,.fz-btn,.more-grid button,#cinema-nav button,.tab.active,.focused:not(.nav-item):not(.g41 *),.daily-section button.selected').forEach(b=>{
+    if(!b.getClientRects().length)return;
+    var bg=light(getComputedStyle(b).backgroundColor);
+    b.classList.toggle('read-dark',bg!==null&&bg>.19);b.classList.toggle('read-light',bg!==null&&bg<=.19)
+   })
+  })
+ }
+ new MutationObserver(es=>{if(es.some(e=>e.type==='childList'&&Array.from(e.addedNodes).some(n=>n.nodeType===1)||e.type==='attributes'&&e.target.matches('body,html,button,.tab,.row')))schedule()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ document.addEventListener('focusin',schedule);schedule()
+})();
+
+// Shared palette for the shortcuts, campaign artwork and primary actions.
+(function(){
+ var css=document.createElement('style');
+ css.textContent=`
+body{--gr-surface:var(--s1,var(--surface,#161822));--gr-ink:var(--t1,var(--text,#f6f7fb));--gr-active:var(--ac,var(--accent,#ff4763))}
+html body .g41.panel41,html body #grinta-mobile-offers,html body .home-inner #grinta-dashboard-offers,html body #grinta-tv-plans,html body .gr-mobile-plans-section{
+ --tone:var(--gr-active)!important;--hot:var(--gr-active)!important;--g4accent:var(--gr-active)!important;
+ color:var(--gr-ink)!important;background:var(--gr-surface)!important;
+ background:linear-gradient(118deg,color-mix(in srgb,var(--gr-active) 9%,var(--gr-surface)),var(--gr-surface) 74%)!important;
+ border:1px solid #8883!important;border-color:color-mix(in srgb,var(--gr-active) 22%,transparent)!important;
+ border-radius:22px!important;box-shadow:0 8px 24px #0001!important
+}
+html body .g41.panel41 .brand41,html body .g41.panel41 small{color:inherit;opacity:.85}
+html body .g41.panel41 .g4bar button,html body .g41.panel41 .row41 button,html body .offer-controls button,html body .gr-mobile-offer-controls button{
+ background:#8881!important;background:color-mix(in srgb,var(--gr-ink) 5%,transparent)!important;border:1px solid #8884!important;color:var(--gr-ink)!important
+}
+html body .g41.panel41 .g4bar svg{color:var(--gr-active);color:color-mix(in srgb,var(--gr-active) 65%,var(--gr-ink))}
+html body .g41.panel41 button.main41,html body #grinta-mobile-offers .discover-open,html body #grinta-dashboard-offers .discover-open,html body .g41.panel41 .g4bar button.focused{
+ background:var(--gr-active)!important;color:var(--gr-on-active,#10121a)!important;border:0!important;border-radius:14px!important;font-weight:800
+}
+html body .g41.panel41 .g4bar button.focused svg{color:inherit}
+html body #grinta-mobile-offers:before,html body .home-inner #grinta-dashboard-offers:before{opacity:.08}
+html body #grinta-mobile-offers:after,html body #grinta-dashboard-offers:after{display:none}
+html body #grinta-mobile-offers .gr-mobile-offer-kicker,html body #grinta-dashboard-offers .offer-copy>small{color:var(--gr-ink)!important}
+html body #grinta-mobile-offers .gr-mobile-offer-kicker:before,html body #grinta-dashboard-offers .offer-copy>small:before{background:var(--gr-active)}
+html body #grinta-mobile-offers.gr-internal{padding:0!important;gap:0;overflow:hidden}
+html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-stage{display:flex;align-items:center;position:relative;gap:0;isolation:isolate}
+html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-art{width:57%!important;max-height:none;border-radius:0;order:2;box-shadow:none;mask-image:linear-gradient(90deg,black 64%,transparent);-webkit-mask-image:linear-gradient(90deg,black 64%,transparent)}
+html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-copy{padding:20px;flex:1;color:var(--gr-ink);z-index:2}
+html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-controls{padding:0 12px 12px;gap:16px}
+html body #grinta-dashboard-offers.gr-internal{display:flex!important;flex-direction:row-reverse;align-items:stretch;gap:0!important;padding:0!important;overflow:hidden;isolation:isolate}
+html body #grinta-dashboard-offers.gr-internal .offer-media{width:54%;height:auto;min-height:292px;box-shadow:none;border-radius:0;mask-image:linear-gradient(90deg,black 65%,transparent);-webkit-mask-image:linear-gradient(90deg,black 65%,transparent)}
+html body #grinta-dashboard-offers.gr-internal .offer-copy{flex:1;padding:24px 32px;justify-content:center;color:var(--gr-ink)}
+html body #grinta-dashboard-offers.gr-internal .offer-copy>b{font-size:30px;line-height:1.4;color:inherit}
+@media(max-width:700px){
+ html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-stage{display:block}
+ html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-art{width:100%!important;aspect-ratio:1.56!important;mask-image:linear-gradient(black 56%,transparent);-webkit-mask-image:linear-gradient(black 56%,transparent)}
+ html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-copy{position:relative;margin-top:-15%;padding:12px 17px 14px;gap:9px}
+ html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-copy h2{font-size:clamp(18px,5vw,24px);line-height:1.35;font-weight:850;text-wrap:balance}
+ html body #grinta-mobile-offers.gr-internal .discover-open{min-height:44px;padding:10px 20px!important}
+ html body #grinta-mobile-offers.gr-internal .gr-mobile-offer-controls button{min-height:42px;min-width:78px}
+}
+html body .g41[role=dialog],html body .fz-mask .fz-panel,html body #modal-box:has(.sports422),html body #gr-settings{
+ --sheet:var(--gr-surface)!important;--hot:var(--gr-active)!important;--tone:var(--gr-active)!important;
+ background:var(--gr-surface)!important;color:var(--gr-ink)!important;border-color:#8885!important
+}
+html body .g41[role=dialog] :is(.muted41,.meta41,small),html body #gr-settings small,html body .fz-mask .fz-panel :is(.fz-source,.fz-lead small,.fz-row small){color:inherit!important;opacity:.85}
+html body .g41[role=dialog] button,html body #gr-settings button,html body .fz-panel .fz-btn,html body .fz-entry{
+ background:var(--s2,var(--raised,#252838))!important;border:1px solid #8884!important;color:var(--gr-ink)!important
+}
+html body .sports422 .row41{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+html body .sports422 .row41>.muted41{grid-column:1/-1;line-height:1.5;padding-bottom:6px}
+html body .sports422 .row41 button{margin:0;display:flex;justify-content:center;align-items:center;width:100%;min-width:0;height:4.3em;padding:.45em;line-height:1.2;font-size:clamp(14px,3.7vw,24px);border-radius:14px;overflow-wrap:anywhere}
+html body .sports422 .row41 button:last-child:nth-of-type(odd){grid-column:1/-1;height:3.2em}
+html body .sports422 .row41 button:is(:focus,:active,.focused),html body .g41[role=dialog] button.main41,html body .fz-panel .fz-btn[aria-pressed=true],html body .fz-panel .fz-selected,html body .fz-panel .fz-selected *{
+ color:var(--gr-on-active)!important;background:var(--gr-active)!important;transform:none!important
+}
+html body .fz-panel .fz-btn:focus,html body .sports422 .row41 button:focus{outline:3px solid var(--gr-active);outline-offset:2px;transform:none}
+html body .fz-panel .fz-hero{background:var(--gr-surface)!important;background:linear-gradient(115deg,color-mix(in srgb,var(--gr-active) 19%,var(--gr-surface)),var(--gr-surface) 75%)!important;border-color:var(--gr-active)}
+html body .fz-panel :is(.fz-lead,.fz-lead h2,.fz-lead p,.fz-row,.fz-body h3){color:var(--gr-ink)!important}
+html body .fz-panel .fz-row{border-color:#8884}
+html body .fz-panel .fz-nav{background:var(--gr-surface);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.52em;padding:.7em}
+html body .fz-panel .fz-nav:first-of-type{grid-template-columns:repeat(7,minmax(0,1fr))}
+html body .fz-panel .fz-nav button,html body .fz-panel .fz-grid button{width:100%;margin:0;min-width:0;min-height:3.4em;line-height:1.2;padding:.35em;font-size:.82em;overflow-wrap:anywhere}
+html body .fz-panel .fz-body>.fz-btn{display:block;width:100%;min-height:3em;margin:.45em 0}
+@media(max-width:720px){
+ html body .fz-panel .fz-nav,html body .fz-panel .fz-nav:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body .fz-panel .fz-nav:first-of-type button:last-child{grid-column:1/-1;min-height:2.8em}
+ html body .fz-panel .fz-nav:first-of-type{position:static}
+ html body .sports422 .row41 button{font-size:clamp(14px,3.7vw,17px)}
+}
+html body .gr-story-launch{background:var(--gr-active)!important;color:var(--gr-on-active)!important;border:0;padding:12px 18px;border-radius:16px;font:inherit;font-weight:bold;white-space:normal}
+.devotional-tabs+.gr-story-launch{display:block;margin:12px 0;width:100%}
+.family-kids-welcome{flex-wrap:wrap}
+.family-kids-welcome .gr-story-launch{flex:1 1 100%}
+.gr-book{position:fixed;inset:0;margin:auto;background:var(--gr-surface);color:var(--gr-ink);padding:0;border:1px solid #8885;border-radius:23px;width:min(92vw,780px);max-height:90vh;overflow:auto;z-index:2147483647;box-shadow:0 0 0 200vmax #020712da;font:inherit;font-size:clamp(16px,1.42vw,26px)}
+.gr-book header{height:clamp(100px,24vh,240px);background:url(art/features422.webp) 99.8% .2%/202% 304% no-repeat}
+.gr-book section{padding:1em;text-align:start}
+.gr-book h2,.gr-book p{color:inherit!important;line-height:1.7;margin:0 0 .6em;font-size:1.08em}
+.gr-book h2{font-size:1.25em}
+.gr-book button{color:inherit;background:#8882;width:100%;font:inherit;min-height:48px;padding:.6em;border-radius:.75em;border:1px solid #8885;margin:.22em 0}
+.gr-book button:focus,.gr-book button:hover,.gr-book button.focused{background:var(--gr-active);color:var(--gr-on-active);outline:2px solid var(--gr-active);outline-offset:2px}
+html[lang=en] .g41,html[lang=en] .g4bar,html[lang=en] .gr-mobile-offer-copy{direction:ltr;text-align:left}
+`;
+ document.head.append(css);
+ var swatch=document.createElement('span');swatch.style.cssText='position:fixed;visibility:hidden;pointer-events:none;color:var(--gr-active)';document.body.append(swatch);
+ function palette(){
+  var values=getComputedStyle(swatch).color.match(/[\d.]+/g);if(!values)return;
+  var l=values.slice(0,3).reduce((sum,v,i)=>{var x=v/255;return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4))},0);
+  var ink=l>.179?'#000':'#fff';
+  if(document.body.style.getPropertyValue('--gr-on-active')!==ink)document.body.style.setProperty('--gr-on-active',ink)
+ }
+ var obs=new MutationObserver(palette);
+ [document.body,document.documentElement].forEach(el=>obs.observe(el,{attributes:true,attributeFilter:['class','style','data-theme','data-club','data-finish']}));
+ palette();
+})();
+// Local, self-contained stories. No remote links, ad placements or microphone.
+(function(){
+ var stories=[
+ ['يونس والحوت','Yunus and the whale','تخيّل أنك في سفينة تتمايل على الماء. ركب يونس عليه السلام سفينة، ثم صار في البحر وابتلعه حوت كبير.','في الظلمات نادى يونس ربّه واعترف بخطئه. فاستجاب الله له ونجّاه، وأنبت له شجرة من يقطين.','لو أخطأت في حق صديقك، ماذا تفعل؟','أعتذر وأصلح خطئي','ألقي اللوم عليه','سورة الأنبياء ٨٧–٨٨، الصافات ١٣٩–١٤٦',
+ 'Imagine a ship rocking on the waves. Yunus, peace be upon him, sailed on a ship. He fell into the sea, where a great whale swallowed him.','In the darkness Yunus turned to God and admitted his mistake. God answered him, saved him and grew a gourd plant for him.','What can you do if you hurt a friend?','Apologize and make it right','Blame my friend','Al-Anbiya 87–88, As-Saffat 139–146'],
+ ['سليمان والنملة','Sulayman and the ant','هل سمعت يومًا صوت نملة؟ مرّ سليمان عليه السلام بجيشه في وادي النمل. رأت نملة الجيش ونبّهت رفيقاتها أن يدخلن بيوتهن حتى لا يصيبهن أذى من غير قصد.','فهم سليمان كلامها، فتبسّم ودعا الله أن يوفّقه لشكر نعمه وعمل الخير. تخيّل كم كانت النملة صغيرة وكم كان اهتمامها بالآخرين كبيرًا!','رأيت نملًا على الطريق. ماذا تختار؟','أمشي حوله برفق','أدوس عليه','سورة النمل ١٧–١٩',
+ 'Have you ever heard an ant speak? Sulayman, peace be upon him, passed through a valley with his army. An ant warned the others to go inside their homes so they would not be hurt by accident.','Sulayman understood and smiled. He asked God to help him give thanks and do good. Such a tiny ant cared about so many friends!','What would you do if ants crossed your path?','Step around them gently','Step on them','An-Naml 17–19'],
+ ['نوح وصناعة السفينة','Nuh builds a ship','لو أعطاك أحد ألواحًا، ماذا ستصنع؟ بأمر الله بدأ نوح عليه السلام يصنع سفينة. كان بعض الناس يسخرون منه، لكنه استمرّ في العمل.','عندما جاء أمر الله، حمل نوح في السفينة من آمن معه ومن كل زوجين اثنين. جرت السفينة وسط أمواج كالجبال، وحفظ الله من فيها.','لو سخر أحد من عمل طيب تقوم به، ماذا تفعل؟','أواصل العمل بصبر','أترك العمل وأسخر منه','سورة هود ٣٧–٤٤',
+ 'What would you make with wooden planks? God instructed Nuh, peace be upon him, to build a ship. Some people laughed at him, but he kept working.','When the time came, Nuh took believers and pairs of creatures aboard. The ship sailed among waves like mountains. God kept those aboard safe.','What if someone laughs at the good work you do?','Keep going patiently','Give up and laugh at them','Hud 37–44'],
+ ['يوسف وسنوات الخير','Yusuf and the harvest','سبع بقرات سمان، وسبع بقرات هزيلات، وسنابل خضر وأخرى يابسة! كانت هذه رؤيا الملك. من يستطيع تفسيرها؟','بيّن يوسف عليه السلام أنهم سيزرعون سبع سنوات ثم تأتي سنوات شديدة. نصحهم أن يتركوا الحبوب في سنابلها، ويأكلوا ما يحتاجونه فقط حتى يجدوا طعامًا وقت الحاجة.','كيف نحافظ على الطعام؟','نأخذ قدر حاجتنا','نرمي ما تبقّى','سورة يوسف ٤٣–٤٩',
+ 'Seven well-fed cows, seven thin cows, green ears of grain and dry ones! That was the king’s dream. Who could explain it?','Yusuf, peace be upon him, explained that seven years of crops would be followed by hard years. He advised people to leave grain in its ears and eat only what they needed, saving food for later.','How can we make food last?','Take only what we need','Throw leftovers away','Yusuf 43–49']
+ ];
+ window.grBook=function(){
+  if(!Cloud.allowed('stories')||document.querySelector('.gr-book'))return;
+  if(window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.canWatch&&!FamilyProfiles.canWatch())return U.toast('انتهى وقت المشاهدة اليوم');
+  var en=document.documentElement.lang==='en',old=document.activeElement,d=document.createElement('dialog'),i=-1,page=0,idx=en?8:2;
+  d.className='gr-book';d.dir=en?'ltr':'rtl';d.setAttribute('aria-label',en?'Prophet stories for kids':'قصص الأنبياء للأطفال');
+  var cover=document.createElement('header'),body=document.createElement('section');d.append(cover,body);document.body.appendChild(d);
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+  function close(){window.removeEventListener('keydown',keys,true);clearInterval(check);d.remove();if(old&&old.isConnected)old.focus()}
+  function add(tag,s,fn){var b=document.createElement(tag);b.textContent=s;if(fn)b.onclick=fn;body.append(b);return b}
+  function action(s,fn){return add('button',s,fn)}
+  function back(){if(i===-1)return close();if(page>0)page--;else i=-1;draw()}
+  function keys(e){
+   if(![13,27,37,38,39,40,461,10009].includes(e.keyCode))return;
+   e.stopImmediatePropagation();e.preventDefault();
+   var buttons=Array.from(body.querySelectorAll('button')),n=Math.max(0,buttons.indexOf(document.activeElement));
+   if([27,461,10009].includes(e.keyCode))return back();
+   if(e.keyCode===13){if(!e.repeat)buttons[n].click();return}
+   buttons[(n+buttons.length+([38,en?37:39].includes(e.keyCode)?-1:1))%buttons.length].focus()
+  }
+  function draw(){
+   body.replaceChildren();var t=stories[i];cover.style.display=i<0||i===0?'block':'none';
+   add('h2',i<0?(en?'Prophet stories for kids':'قصص الأنبياء للأطفال'):t[en?1:0]);
+   if(i<0)stories.forEach((s,j)=>action(s[en?1:0],()=>{i=j;page=0;draw()}));
+   else if(page<2){
+    add('p',t[idx+page]);action(page===0?(en?'What happened next?':'وبعدين؟'):(en?'Try a question':'جرّب تجاوب'),()=>{page++;draw()});
+   }else if(page===2){
+    add('p',t[idx+2]);var msg=add('p','');msg.setAttribute('role','status');
+    (i%2?[4,3]:[3,4]).forEach(k=>action(t[idx+k],()=>{if(k===3){page++;draw()}else msg.textContent=en?'Think again. You can do it!':'فكّر تاني، أنت تقدر!'}))
+   }else{
+    add('p',en?'Well done!':'أحسنت يا بطل!');add('p',t[idx+3]);add('small',t[idx+5]);
+    action(en?'Another story':'قصة تانية',()=>{i=-1;draw()})
+   }
+   if(i>=0)action(en?'All stories':'كل القصص',()=>{i=-1;draw()});
+   action(en?'Close':'إغلاق',close);body.querySelector('button').focus({preventScroll:true});d.scrollTop=0
+  }
+  var check=setInterval(()=>{if(!d.isConnected||!Cloud.allowed('stories')||window.FamilyProfiles&&FamilyProfiles.childMode()&&FamilyProfiles.canWatch&&!FamilyProfiles.canWatch())close()},1500);
+  d.oncancel=e=>{e.preventDefault();back()};window.addEventListener('keydown',keys,true);draw()
+ };
+ function launch(){
+  if(!window.Cloud||!Cloud.allowed||!Cloud.allowed('stories')){document.querySelectorAll('.gr-story-launch').forEach(b=>b.remove());return}
+  document.querySelectorAll('.family-kids-welcome,.kids-screen .kd-head,.devotional-tabs,.dev-head>.dev-actions').forEach(host=>{
+   if(host.querySelector('.gr-story-launch')||host.nextElementSibling&&host.nextElementSibling.matches('.gr-story-launch'))return;
+   var b=document.createElement('button');b.type='button';b.className='gr-story-launch';b.textContent=document.documentElement.lang==='en'?'Prophet stories for kids':'قصص الأنبياء للأطفال';
+   if(host.matches('.devotional-tabs'))host.after(b);
+   if(host.matches('.kd-head,.dev-actions')&&window.Nav&&Nav.make)Nav.make(b,window.grBook);else b.onclick=window.grBook;
+   if(!b.isConnected)host.append(b)
+  })
+ }
+ window.grLaunchStories=launch;setInterval(()=>{if(!document.hidden)launch()},900)
 })();
