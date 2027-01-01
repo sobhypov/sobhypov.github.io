@@ -265,7 +265,7 @@
   TABS.push(...extraTabs);
   const centerGroups=[['نظرة عامة','home','agenda'],['العملاء','clients','tvs','liveDesk'],['الاشتراكات','codes','trials','services'],['الوارد','support','msgs'],['المحتوى','catalog','studio4','offers'],['التسويق','campaigns','adsLab','marketing'],['سوق جرينتا','marketDesk'],['المالية','moneyDesk','revenue','commerce','vault'],['التحليلات','insights'],['النظام','releases60','monitor','security'],['الإعدادات','settings']];
   const originalGroups=[
- ['الرئيسية','home'],['الوارد','support','msgs'],['العملاء','clients','tvs','codes','trials'],['المالية','revenue','insights','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security']];
+ ['الرئيسية','home'],['الوارد','support','msgs'],['العملاء','clients','tvs','codes','trials'],['المالية','revenue','insights','commerce','vault'],['الإدارة','settings','campaigns','offers','marketing','monitor','security','releases60']];
 function norm(s){return String(s||'').toLowerCase().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').replace(/[-()+ ]/g,'')}
 function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function soon(l){let days=daysLeft(l);return licState(l)==='active'&&days!==null&&days>=0&&days<=3}
