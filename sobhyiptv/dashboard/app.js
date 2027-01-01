@@ -9,7 +9,7 @@
   var FEATURES = [
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
     ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا'],
-    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي للويب'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام']
+    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي للويب'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام'],['filmCast','الممثلون والمخرجون'],['filmTrailer','الإعلانات التشويقية الرسمية'],['filmMatch','نسبة توافق الذوق'],['filmVotes','عدد المصوتين على البطاقة'],['filmSimilar','الأعمال المشابهة']
   ];
   var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
   var ONLINE_MS = 3 * 60 * 1000;
@@ -2047,7 +2047,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة'};
       const ctrl=draft.controls||={};
       const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
-      for(const [key,label] of Object.entries({taste:'ترشيحات شخصية حسب ذوق الملف',handoff:'قائمة الأفلام المشتركة عبر الأجهزة',adaptive:'خفض الجودة عند تكرار التقطيع في HLS التلقائي',voice:'البحث الصوتي بموافقة المشاهد في المتصفحات الداعمة',pairqr:'عرض رمز الربط على التلفزيون كرمز QR',finder:'اختار فيلم · فلاتر اللغة والمدة والنوع والتقييم',resume:'مشاركة موضع التشغيل بين الأجهزة المرتبطة بموافقة المشاهد',form:'حصيلة الفريق والمواجهات السابقة',rewards:'نجوم إكمال قصص الأطفال على الجهاز',visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
+      for(const [key,label] of Object.entries({filmCast:'طاقم العمل وصور الممثلين',filmTrailer:'زر الإعلان الرسمي',filmMatch:'تقدير توافق الذوق لكل ملف',filmVotes:'عدد أصوات TMDB على البوستر',filmSimilar:'الأعمال المشابهة المتاحة',taste:'ترشيحات شخصية حسب ذوق الملف',handoff:'قائمة الأفلام المشتركة عبر الأجهزة',adaptive:'خفض الجودة عند تكرار التقطيع في HLS التلقائي',voice:'البحث الصوتي بموافقة المشاهد في المتصفحات الداعمة',pairqr:'عرض رمز الربط على التلفزيون كرمز QR',finder:'اختار فيلم · فلاتر اللغة والمدة والنوع والتقييم',resume:'مشاركة موضع التشغيل بين الأجهزة المرتبطة بموافقة المشاهد',form:'حصيلة الفريق والمواجهات السابقة',rewards:'نجوم إكمال قصص الأطفال على الجهاز',visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد التنقل المحلي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
         const l=el(options,'label',label);const cb=el(l,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
         cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
       }
@@ -2172,8 +2172,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       function preview(){
         notice.replaceChildren();
         const controls=S.set.support?.studio4?.controls||{};
-        const deps={taste:['finder','library','vod'],handoff:['resume','finder','library','vod'],young:['stories'],finder:['library','vod'],form:['matches'],rewards:['young','stories']};
-        const global={taste:['finder','picks'],handoff:['sync','resume','finder','picks'],finder:['picks'],adaptive:['player'],form:['sports'],pairqr:['sync'],resume:['sync'],rewards:['young']};
+        const deps={filmMatch:['taste','library','vod'],filmCast:['vod'],filmTrailer:['vod'],filmVotes:['library'],filmSimilar:['vod'],taste:['finder','library','vod'],handoff:['resume','finder','library','vod'],young:['stories'],finder:['library','vod'],form:['matches'],rewards:['young','stories']};
+        const global={filmMatch:['taste'],taste:['finder','picks'],handoff:['sync','resume','finder','picks'],finder:['picks'],adaptive:['player'],form:['sports'],pairqr:['sync'],resume:['sync'],rewards:['young']};
         for(const k of ['free','pro']){
           const issues=[];
           for(const [id,name] of FEATURES){
