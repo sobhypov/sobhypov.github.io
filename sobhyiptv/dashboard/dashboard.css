@@ -326,3 +326,12 @@ html[data-appearance=light] .toast[role=status]{background:#163641;color:white}
 #app .ccFilter h2{margin:0 0 8px}
 #app .ccFilter input[type=search]{margin-bottom:8px}
 @media(max-width:899px){#app .ccFilter p{display:none}#app .ccFilter{padding:10px}#app .ccFilter h2{font-size:17px}#app .ccFilter .ccActions{margin:5px 0;gap:4px}#app .ccFilter .ccActions .btn{padding:6px;font-size:12px}#app .ccFilter .ccActions select{flex:1 1 118px;font-size:12px}#app .ccPerson .ccTags{font-size:12px}#app .ccPerson{padding:13px}#app .ccPerson .ccName small{font-size:12px}}
+
+.sec61{margin:12px 0;padding:16px;min-width:0;grid-column:1/-1}
+.sec61-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin-block:16px}
+.sec61-grid>div,.sec61-pill{display:inline-block;background:#71baf213;border:1px solid #71baf235;border-radius:12px;padding:12px}
+.sec61-grid b{display:block;font-size:24px;margin-bottom:4px}
+.sec61-pill{margin:4px 0 10px 6px}
+.sec61 .sec61-warning{border-inline-start:4px solid #e69a35;background:#e69a3517;padding:10px;border-radius:8px}
+.sec61 button{padding:9px 16px;border-radius:10px;background:#275b89;color:white;border:0;cursor:pointer;font:inherit}
+.sec61 summary{cursor:pointer;padding:12px 0}

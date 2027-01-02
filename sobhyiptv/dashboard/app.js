@@ -307,6 +307,48 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function download(name,body,type){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
   }
+  function securityWarnings(s){
+    const msgs=[],now=Date.parse(s.serverTime);
+    if(!s.verified||now-Date.parse(s.verified.at)>36*3600000)msgs.push('مفيش استرجاع ناجح خلال آخر ٣٦ ساعة. راجع جهاز النسخ الاحتياطي.');
+    if(s.latest?.phase==='failed')msgs.push('آخر محاولة للنسخ أو الاسترجاع فشلت.');
+    if(s.latest?.phase==='running'&&now-Date.parse(s.latest.at)>45*60000)msgs.push('محاولة النسخ اتأخرت. راجع الاتصال وحالة Docker.');
+    if(s.tables!==s.protected)msgs.push('راجع حماية صفوف الجداول العامة فورًا.');
+    if(s.locked)msgs.push('أجهزة عليها حظر تفعيل مؤقت · '+s.locked);
+    if(s.limits)msgs.push('أجهزة وصلت لحد المزامنة الحالي · '+s.limits);
+    return msgs;
+  }
+  async function securitySummary(host,compact){
+    if(demo)return;
+    const section=document.createElement('section');
+    section.className='card sec61';section.setAttribute('aria-live','polite');host.append(section);
+    function item(tag,text){const el=document.createElement(tag);el.textContent=text;section.append(el);return el}
+    item('p','جارٍ قراءة مؤشرات الأمان…');
+    try{
+      const s=await q(sb.rpc('gr_security_status_61'));
+      if(!section.isConnected)return;
+      section.replaceChildren();
+      const warnings=securityWarnings(s);
+      if(compact&&!warnings.length){section.remove();return}
+      item('h3',compact?'تنبيهات الأمان':'حالة الأمان والنسخ الاحتياطي');
+      for(const warning of warnings)item('p',warning).className='sec61-warning';
+      if(compact){item('button','فتح مركز الأمان').onclick=()=>jump('security');return}
+      const phases={failed:'فشلت',running:'جارية',verified:'تم النسخ والاسترجاع'};
+      const stages={start:'البداية',docker:'بيئة الاختبار',export:'التصدير',storage:'ملفات التخزين',restore:'الاسترجاع',verify:'التحقق',done:'اكتملت'};
+      const stamp=v=>new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
+      if(s.latest)item('p','آخر محاولة · '+stamp(s.latest.at)+' · '+phases[s.latest.phase]+' · '+stages[s.latest.stage]);
+      if(s.verified)item('p','آخر استرجاع ناجح · '+stamp(s.verified.at)+' · '+s.verified.files+' ملفات تخزين · '+(s.verified.bytes/1048576).toFixed(1)+' ميجابايت بعد التشفير');
+      const grid=item('div','');grid.className='sec61-grid';
+      for(const [name,value] of [['جداول عامة بحماية الصفوف',s.protected+' / '+s.tables],['أجهزة خلال ٢٤ ساعة',s.recent],['تجارب مجانية سارية',s.trials],['حظر تفعيل مؤقت',s.locked],['أكواد نشطة خارج الأرشيف',s.enabled],['أكواد التجربة المؤرشفة',s.archived]]){
+        const cell=item('div',''),n=document.createElement('b');n.dir='ltr';n.textContent=String(value);cell.append(n,document.createTextNode(name));grid.append(cell);
+      }
+      item('h3','إصدارات التوزيع المباشر');
+      for(const [k,label] of Object.entries({web:'الويب وSafari',android:'أندرويد',tv:'Samsung',lg:'LG'}))item('span',label+' · '+(s.channels?.[k]||'غير متاح')).className='sec61-pill';
+      const log=item('details',''),summary=document.createElement('summary');summary.textContent='آخر محاولات النسخ المكتملة';log.append(summary);
+      for(const h of s.history||[]){const p=document.createElement('p');p.textContent=stamp(h.at)+' · '+phases[h.phase]+' · '+stages[h.stage];log.append(p)}
+      item('p','التحديث اليومي يعتمد على تشغيل جهاز النسخ وتسجيل الدخول واتصال الإنترنت. ملفات النسخ نفسها لا تُعرض هنا.');
+    }catch(e){section.replaceChildren();item('p','تعذّر قراءة مؤشرات الأمان. راجع الاتصال والتحقق بخطوتين.').className='sec61-warning'}
+    item('button','تحديث الحالة').onclick=()=>{section.remove();securitySummary(host,compact)};
+  }
   async function ops(v){
     const key=S.tab,card=document.createElement('article');v.replaceChildren(card);card.className='card';
     const line=(s,t='p')=>{let el=document.createElement(t);el.textContent=s;card.append(el);return el};
@@ -343,6 +385,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         }catch(e){status.textContent='تعذّر تأكيد صلاحيات الجلسة. أعد تسجيل الدخول.';return}
       }
       if(!card.isConnected)return;
+      securitySummary(card,false);
       line('مراجعة الأكواد قبل التنظيف','h3');
       line('أرشيف التجربة · '+S.lic.filter(l=>l.test_archive_61).length+'   |   أكواد خارج الأرشيف · '+S.lic.filter(l=>!l.test_archive_61).length);
       action('عرض أكواد التجربة',()=>{S.showTestArchive=S.lic.some(l=>l.test_archive_61);S.q='';S.licenseFilter='';jump('codes')});
@@ -355,7 +398,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       line('هذه معاينة فقط. إيقاف كود مرتبط قد يوقف تشغيل الجهاز.');
       action('مراجعة الأجهزة',()=>jump('tvs'));
       line('النسخ والاسترجاع','h3');
-      line('حالة النسخة الكاملة غير متاحة من المتصفح. ملف الأسعار لا يشمل الاشتراكات أو الأجهزة أو رسائل الدعم.');
+      line('ملف الأسعار لا يشمل الاشتراكات أو الأجهزة أو رسائل الدعم.');
       action('تنزيل الأسعار فقط',()=>{const sp=S.set.support||{};download('grinta-prices.json',JSON.stringify({date:new Date(),prices:(sp.plans||[]).map(x=>[x.type,x.price,sp.commerce?.usd?.[x.type]])}),'application/json')});
       if(demo)return;
       line('الجلسات وسجل الإدارة','h3');
@@ -422,7 +465,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     if(extraTabs.some(t=>t[0]===S.tab))CC.pages(v);else ({ insights:v=>GrintaOps(v,demo?null:sb,'owner',id=>detailLicense(S.lic.find(l=>l.id===id))), vault:v=>bankPanel(v,demo?null:sb,x=>settingsDirty=x),clients, campaigns:ops,monitor:ops,security:ops,marketing:ops,home: vHome, revenue: function(v){GrintaRevenue(v,demo?null:sb,S.set.support||{},function(x){settingsDirty=x},S.dev.map(d=>({id:d.id,trialEnd:d.trial_until,paidActive:!!licOf(d)&&licState(licOf(d))==="active",label:devName(d)+" · "+platformName(d.platform)+" #"+shortId(d.id)})))}, codes: vCodes, trials: vTrials, offers: vOffers, tvs: vTvs, msgs: vMsgs, support: vSupport, commerce: vCommerce, settings: vSettings })[S.tab](v);
     if(S.tab==='home'){
       const archive=document.createElement('details');archive.className='explore';archive.innerHTML='<summary>تفاصيل التشغيل · الأجهزة والتثبيتات والمشاهدة والتجديدات</summary>';while(v.firstChild)archive.append(v.firstChild);v.append(archive);
-      const hero=document.createElement('div');hero.className='brief';v.prepend(hero);
+      const hero=document.createElement('div');hero.className='brief';v.prepend(hero);securitySummary(hero,true);
       const quick=document.createElement('div');quick.className='quickRow';
       for(const [id,txt] of [['insights','التحليلات والفريق'],['clients','بحث عن عميل'],['codes','إدارة الأكواد'],['campaigns','الحملات'],['support','صندوق الوارد'],['vault','خزنة البنك']]){
         let b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=()=>id==='support'?goInbox():jump(id);quick.append(b)
