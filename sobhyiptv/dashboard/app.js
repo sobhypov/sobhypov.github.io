@@ -1,6 +1,13 @@
 /* GRINTA Pro Player dashboard. Works on a computer and as a phone app (Add to Home Screen). */
 (function () {
   'use strict';
+  if(window.top!==window.self){document.documentElement.replaceChildren();return;}
+  if(location.hostname==='sobhypov.github.io'){
+    const dest=new URL('https://grinta-control-61.web.app/dashboard/');
+    const query=new URLSearchParams(location.search);
+    for(const k of ['feedback','route','ref'])if(query.has(k)&&/^[a-zA-Z0-9_-]{1,70}$/.test(query.get(k)))dest.searchParams.set(k,query.get(k));
+    location.replace(dest.href);return;
+  }
   var CFG = window.SOBHY_CLOUD || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -307,6 +314,84 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   function download(name,body,type){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
   }
+  async function recentFactor7(){
+    const {totp}=await q(sb.auth.mfa.listFactors());
+    const f=totp.find(x=>x.status==='verified');
+    if(!f)throw Error('MFA');
+    const modal=document.createElement('dialog');
+    modal.dir='rtl';modal.className='card guard7';
+    modal.innerHTML='<form method="dialog"><h3>تأكيد العملية الحساسة</h3><label>رمز جديد من تطبيق المصادقة<input type="password" inputmode="numeric" autocomplete="off" required pattern="[0-9]{6}" maxlength="6"></label><button class="btn pri" value="ok">تأكيد</button> <button class="btn" formnovalidate value="cancel">إلغاء</button></form>';
+    document.body.append(modal);
+    const code=await new Promise(resolve=>{
+      modal.onclose=()=>{resolve(modal.returnValue==='ok'?modal.querySelector('input').value:null);modal.remove()};
+      modal.showModal();modal.querySelector('input').focus();
+    });
+    if(!code)return false;
+    await q(sb.auth.mfa.challengeAndVerify({factorId:f.id,code}));
+    return true;
+  }
+  async function guardPanel7(card){
+    const box=document.createElement('section');box.className='sec61 guard7';card.append(box);
+    function add(t,s){const el=document.createElement(t);el.textContent=s;box.append(el);return el}
+    try{
+      const state=await q(sb.rpc('gr_manage7',{p_action:'view'}));
+      if(!box.isConnected)return;
+      add('h3','حماية التفعيل والأجهزة');
+      add('p',state.paused?'التفعيل متوقف مؤقتًا. الاشتراكات الحالية مستمرة.':'التفعيل متاح').className=state.paused?'sec61-warning':'';
+      add('p','محاولات متكررة خلال يوم · '+state.attempts+' أجهزة  |  أجهزة مجمّدة · '+state.frozen.length);
+      async function change(action,id,question,b){
+        if(!confirm(question))return;
+        b.disabled=true;
+        try{
+          if(!await recentFactor7())return;
+          await q(sb.rpc('gr_manage7',{p_action:action,p_device:id}));
+          box.remove();await guardPanel7(card);toast('تم الحفظ ومراجعة الحالة');
+        }catch{toast('تعذّر التأكيد. استخدم رمزًا جديدًا وراجع الاتصال.')}finally{b.disabled=false}
+      }
+      const toggle=add('button',state.paused?'استئناف التفعيل':'إيقاف التفعيلات الجديدة');toggle.className='btn';
+      toggle.onclick=()=>change(state.paused?'resume':'pause',null,state.paused?'استئناف قبول الأكواد؟':'إيقاف إدخال الأكواد، بما فيها التجديد، بدون قطع الاشتراكات السارية؟',toggle);
+      const list=add('select','');list.setAttribute('aria-label','اختيار جهاز');list.add(new Option('اختار جهازًا لمراجعة حالته',''));
+      const devices=new Map(S.dev.map(d=>[d.id,devName(d)+' · '+d.platform+' · '+shortId(d.id)]));
+      for(const id of state.frozen)if(!devices.has(id))devices.set(id,shortId(id));
+      for(const [id,label] of devices)list.add(new Option((state.frozen.includes(id)?'مجمّد · ':'')+label,id));
+      const freeze=add('button','تجميد جهاز');freeze.className='btn';freeze.disabled=true;
+      list.onchange=()=>{freeze.disabled=!list.value;freeze.textContent=state.frozen.includes(list.value)?'رفع التجميد':'تجميد جهاز'};
+      freeze.onclick=()=>{if(list.value)change(state.frozen.includes(list.value)?'unfreeze':'freeze',list.value,freeze.textContent+' · '+devices.get(list.value)+'؟ التغيير يظهر عند المزامنة ولا يحذف الاشتراك.',freeze)};
+      add('h3','جلسات حسابك المسجّلة · '+state.sessions.length);
+      for(const session of state.sessions)add('p',(session.current?'الحالية · ':'')+session.client+' · '+(session.aal||'')+' · '+fmtStamp(session.seen||session.created));
+      add('p','خروج تلقائي بعد ١٥ دقيقة خمول. تأكد من حفظ تعديلاتك.');
+      const events={devices_update:'تغيير ارتباط جهاز',devices_delete:'حذف جهاز مرتبط',licenses_insert:'إنشاء كود',licenses_delete:'حذف كود',licenses_update:'تعديل كود',pause:'إيقاف التفعيل',resume:'استئناف التفعيل',freeze:'تجميد جهاز',unfreeze:'رفع التجميد'};
+      add('h3','أحدث تغييرات الحماية والاشتراكات');
+      for(const ev of state.events)add('p',fmtStamp(ev.at)+' · '+(events[ev.event]||ev.event)+' · '+ev.ref);
+      const refresh=add('button','تحديث الجلسات والأحداث');refresh.className='btn';refresh.onclick=()=>{box.remove();guardPanel7(card)};
+    }catch{add('p','تعذر تحميل أدوات الحماية. راجع التحقق بخطوتين.').className='sec61-warning'}
+  }
+  let monitoring7=false;
+  function watch7(owner=true){
+    if(monitoring7||demo)return;
+    monitoring7=true;
+    let last=Date.now(),seq=null,busy=false,locked=false;
+    function idle(){
+      if(!locked&&Date.now()-last>=900000){
+        locked=true;document.body.replaceChildren();window.grForgetGoogle?.();
+        sb.auth.signOut({scope:'local'}).catch(()=>{}).finally(()=>{sessionStorage.removeItem('grinta-admin7');location.replace(location.pathname)});
+      }
+    }
+    for(const event of ['pointerdown','keydown','touchstart','wheel'])window.addEventListener(event,e=>{if(e.isTrusted){idle();if(!locked)last=Date.now()}},true);
+    document.addEventListener('visibilitychange',idle);setInterval(idle,5000);
+    async function poll(){
+      if(locked||busy||document.hidden)return;
+      busy=true;
+      try{
+        const info=await q(sb.rpc('gr_manage7',{p_action:'view'}));
+        const current=info.events[0]?.seq||0;
+        if(seq!==null&&current>seq)toast('تغيير في الأجهزة أو الاشتراكات. راجع مركز الأمان.');
+        seq=current;
+      }catch{}finally{busy=false}
+    }
+    if(owner){poll();setInterval(poll,60000);}
+  }
+
   function securityWarnings(s){
     const msgs=[],now=Date.parse(s.serverTime);
     if(!s.verified||now-Date.parse(s.verified.at)>36*3600000)msgs.push('مفيش استرجاع ناجح خلال آخر ٣٦ ساعة. راجع جهاز النسخ الاحتياطي.');
@@ -385,7 +470,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         }catch(e){status.textContent='تعذّر تأكيد صلاحيات الجلسة. أعد تسجيل الدخول.';return}
       }
       if(!card.isConnected)return;
-      securitySummary(card,false);
+      securitySummary(card,false);if(!demo)guardPanel7(card);
       line('مراجعة الأكواد قبل التنظيف','h3');
       line('أرشيف التجربة · '+S.lic.filter(l=>l.test_archive_61).length+'   |   أكواد خارج الأرشيف · '+S.lic.filter(l=>!l.test_archive_61).length);
       action('عرض أكواد التجربة',()=>{S.showTestArchive=S.lic.some(l=>l.test_archive_61);S.q='';S.licenseFilter='';jump('codes')});
@@ -402,6 +487,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       action('تنزيل الأسعار فقط',()=>{const sp=S.set.support||{};download('grinta-prices.json',JSON.stringify({date:new Date(),prices:(sp.plans||[]).map(x=>[x.type,x.price,sp.commerce?.usd?.[x.type]])}),'application/json')});
       if(demo)return;
       line('الجلسات وسجل الإدارة','h3');
+      action('تسجيل الخروج من كل الجلسات',async()=>{
+        if(!confirm('إنهاء كل جلسات هذا الحساب بما فيها الجلسة الحالية؟'))return;
+        try{await q(sb.auth.signOut({scope:'global'}))}catch{line('تعذّر إنهاء الجلسات')}
+      });
       action('إنهاء جلسات الإدارة الأخرى',async()=>{
         if(!confirm('تسجيل الخروج من الجلسات الأخرى لهذا الحساب مع الإبقاء على الجلسة الحالية؟'))return;
         try{await q(sb.auth.signOut({scope:'others'}));line('تم إلغاء تجديد الجلسات الأخرى. تنتهي الصلاحية الحالية عند انتهاء رمز الجلسة.')}
@@ -1048,9 +1137,10 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         if (!confirm('تفك الكود من التليفزيون؟ العميل يقدر يدخله على تليفزيون تاني بعدها.')) return;
         q(sb.from('devices').update({ license_id: null }).eq('license_id', id)).then(load).catch(err);
       };
-      var del = $('[data-del]', it); if (del) del.onclick = function () {
+      var del = $('[data-del]', it); if (del) del.onclick = async function () {
         if (!confirm('تمسح الكود ده خالص؟ التليفزيون اللي عليه هيقفل.')) return;
         if(demo){S.lic=S.lic.filter(x=>x.id!==id);S.dev.forEach(d=>{if(d.license_id===id)d.license_id=null;});render();return;}
+        try{if(!await recentFactor7())return}catch{return toast('تعذّر تأكيد الهوية')}
         q(sb.from('licenses').delete().eq('id', id)).then(load).catch(err);
       };
     });
@@ -1141,6 +1231,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       this.disabled=true;
       var count=0;
       try{
+        if(!await recentFactor7())return;
         for(var i=0;i<batch.length;i+=50){
           var deleted=await q(sb.from('licenses').delete().in('id',batch.slice(i,i+50)).select('id'));
           deleted.forEach(x=>chosen.delete(String(x.id)));count+=deleted.length;
@@ -1920,10 +2011,11 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   }
   function loadAdmin() {
     return q(sb.rpc('claim_admin')).then(function (ok) {
+      if(ok)watch7();
       if(!ok)return q(sb.rpc('ops_role')).then(role=>{
         if(role==='support'||role==='analyst'){
           const guard=$('#authGuard');guard.replaceChildren();guard.style.maxWidth='1100px';
-          return GrintaOps(guard,sb,role)
+          watch7(false);return GrintaOps(guard,sb,role)
         }
         sb.auth.signOut(); showLogin('البريد غير مضاف لفريق العمل. أكد البريد واطلب من المالك تحديد دورك في التحليلات والفريق.'); return; });
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -1950,8 +2042,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       };
       $('#refresh').onclick=function(){load();};render();notifySupport();return;
     }
-    if (!CFG.url || !CFG.anonKey) { showLogin(); $('#cfg-miss').classList.remove('hidden'); $('#lg-go').disabled = true; return; }
-    sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    if (!CFG.url || !CFG.anonKey || !/^https:\/\//i.test(CFG.url)) { showLogin(); $('#cfg-miss').classList.remove('hidden'); $('#lg-go').disabled = true; return; }
+    sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, storage: sessionStorage, storageKey:"grinta-admin7", autoRefreshToken: true, detectSessionInUrl: false } });
     $('#lg-go').onclick = function () {
       var b = this; b.disabled = true; $('#lg-err').textContent = '';
       sb.auth.signInWithPassword({ email: $('#lg-email').value.trim(), password: $('#lg-pass').value }).then(function (r) {

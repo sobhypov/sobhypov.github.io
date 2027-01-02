@@ -1,6 +1,6 @@
 // Keeps the dashboard's own files for a fast start; live data always comes from the server.
-var C = 'grinta-dash-v6102';
-var FILES = ['./','estimates.js?v=3302','cloud-reports.js?v=3310','feed.js?v=3309','revenue.js?v=3308','revenue.css?v=3302', 'index.html', 'discover.js?v=4240','art/grinta-discover.webp','art/discover-library.webp','ops35.js?v=3701','decision60.css?v=6010','features60.js?v=6013','app.js?v=6102','qrcode.js?v=3306','vault.js?v=6100','commerce-admin.js?v=3501','dashboard.css?v=6102','campaign.js?v=3225', 'manifest.json?v=3701', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
+var C = 'grinta-dash-v6105';
+var FILES = ['./','estimates.js?v=3302','cloud-reports.js?v=3310','feed.js?v=3309','revenue.js?v=3308','revenue.css?v=3302', 'index.html', 'discover.js?v=4240','art/grinta-discover.webp','art/discover-library.webp','ops35.js?v=3701','decision60.css?v=6010','features60.js?v=6013','app.js?v=6105','qrcode.js?v=3306','vault.js?v=6100','commerce-admin.js?v=3501','dashboard.css?v=6105','campaign.js?v=3225', 'manifest.json?v=3701', 'icon.svg', '../common.css', '../config.js', '../vendor/supabase.js', '../plans.js?v=3', '../plans.css?v=1'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf('grinta-dash-')===0 && x !== C; }).map(function (x) { return caches.delete(x); })); })); });
 const publicFiles=new Set(FILES.map(path=>new URL(path,self.registration.scope).href));

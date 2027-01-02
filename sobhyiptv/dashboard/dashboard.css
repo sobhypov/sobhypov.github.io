@@ -335,3 +335,5 @@ html[data-appearance=light] .toast[role=status]{background:#163641;color:white}
 .sec61 .sec61-warning{border-inline-start:4px solid #e69a35;background:#e69a3517;padding:10px;border-radius:8px}
 .sec61 button{padding:9px 16px;border-radius:10px;background:#275b89;color:white;border:0;cursor:pointer;font:inherit}
 .sec61 summary{cursor:pointer;padding:12px 0}
+
+.guard7{overflow-wrap:anywhere;max-width:100%}.guard7 select,.guard7 input{width:100%;min-width:0;margin:12px 0;padding:12px;font:inherit}.guard7 button{margin:6px 3px}dialog.guard7{width:min(410px,92vw);margin:auto;padding:20px;color:inherit;background:var(--card,#162135)}dialog.guard7::backdrop{background:#000b}
