@@ -325,12 +325,51 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       }return
     }
     if(key==='security'){
-      line('الأمان وسجل الإدارة','h2');line('صلاحيات الإدارة حسب حساب الدخول. الخزنة مرئية لصاحبها فقط. آخر ٥٠ عملية من غير محتوى البيانات.');
-      action('نسخة من الأسعار فقط',()=>{const sp=S.set.support||{};download('grinta-prices.json',JSON.stringify({date:new Date(),prices:(sp.plans||[]).map(x=>[x.type,x.price,sp.commerce?.usd?.[x.type]])}),'application/json')});
-      if(!demo)try{
-        const role=await q(sb.rpc('is_admin'));line(role?'صلاحيتك الحالية · مدير':'ليس لديك صلاحية إدارة');
-        for(const x of await q(sb.from('grinta_log').select('*').order('id',{ascending:false}).limit(50)))line(fmtStamp(x.at_time)+' · '+shortId(x.actor)+' · '+x.entity+' · '+x.action+' '+shortId(x.record_id))}
-      catch(e){line('تعذر قراءة سجل الإدارة')}return
+      line('مركز أمان جرينتا','h2');
+      const status=line(demo?'بيانات توضيحية فقط':'جارٍ التحقق من صلاحية الجلسة…');
+      status.setAttribute('role','status');
+      if(!demo){
+        try{
+          const state=await q(sb.auth.mfa.getAuthenticatorAssuranceLevel());
+          if(state.currentLevel!=='aal2'||await q(sb.rpc('is_admin'))!==true){
+            status.textContent='يتطلب مركز الأمان حساب مدير وتحققًا بخطوتين.';
+            return;
+          }
+          const factors=await q(sb.auth.mfa.listFactors());
+          const count=(factors.totp||[]).filter(x=>x.status==='verified').length;
+          status.textContent='مدير · الجلسة موثقة بخطوتين';
+          line('وسائل المصادقة المؤكدة على الحساب · '+count);
+          if(count<2)line('راجع وسيلة الاسترداد قبل تغيير هاتفك أو حذف تطبيق المصادقة.');
+        }catch(e){status.textContent='تعذّر تأكيد صلاحيات الجلسة. أعد تسجيل الدخول.';return}
+      }
+      if(!card.isConnected)return;
+      line('مراجعة الأكواد قبل التنظيف','h3');
+      line('أرشيف التجربة · '+S.lic.filter(l=>l.test_archive_61).length+'   |   أكواد خارج الأرشيف · '+S.lic.filter(l=>!l.test_archive_61).length);
+      action('عرض أكواد التجربة',()=>{S.showTestArchive=S.lic.some(l=>l.test_archive_61);S.q='';S.licenseFilter='';jump('codes')});
+      const linked=new Set(S.dev.filter(d=>d.license_id!=null).map(d=>String(d.license_id)));
+      const active=S.lic.filter(l=>l.status==='active'&&(!l.expires_at||Date.parse(l.expires_at)>Date.now())).length;
+      const inactive=S.lic.filter(l=>!linked.has(String(l.id))&&(l.status==='revoked'||Date.parse(l.expires_at)<=Date.now()));
+      const partial=S.dev.length>=2000||S.lic.length>=2000;
+      line('نشط · '+active+'   |   مرتبط بأجهزة · '+linked.size+'   |   إجمالي الأكواد المعروضة · '+S.lic.length);
+      line(partial?'القائمة جزئية. لا تعتمد عليها لاتخاذ قرار تنظيف.':'منتهٍ أو موقوف وغير مرتبط · '+inactive.length);
+      line('هذه معاينة فقط. إيقاف كود مرتبط قد يوقف تشغيل الجهاز.');
+      action('مراجعة الأجهزة',()=>jump('tvs'));
+      line('النسخ والاسترجاع','h3');
+      line('حالة النسخة الكاملة غير متاحة من المتصفح. ملف الأسعار لا يشمل الاشتراكات أو الأجهزة أو رسائل الدعم.');
+      action('تنزيل الأسعار فقط',()=>{const sp=S.set.support||{};download('grinta-prices.json',JSON.stringify({date:new Date(),prices:(sp.plans||[]).map(x=>[x.type,x.price,sp.commerce?.usd?.[x.type]])}),'application/json')});
+      if(demo)return;
+      line('الجلسات وسجل الإدارة','h3');
+      action('إنهاء جلسات الإدارة الأخرى',async()=>{
+        if(!confirm('تسجيل الخروج من الجلسات الأخرى لهذا الحساب مع الإبقاء على الجلسة الحالية؟'))return;
+        try{await q(sb.auth.signOut({scope:'others'}));line('تم إلغاء تجديد الجلسات الأخرى. تنتهي الصلاحية الحالية عند انتهاء رمز الجلسة.')}
+        catch(e){line('تعذّر إنهاء الجلسات الأخرى. حاول مرة أخرى.')}
+      });
+      try{
+        const logs=await q(sb.from('grinta_log').select('id,at_time,actor,entity,action,record_id').order('id',{ascending:false}).limit(50));
+        if(!logs.length)line('لا توجد عمليات مسجلة بعد.');
+        for(const x of logs)line(fmtStamp(x.at_time)+' · '+shortId(x.actor)+' · '+x.entity+' · '+x.action+' '+shortId(x.record_id));
+      }catch(e){line('تعذر قراءة سجل الإدارة')}
+      return;
     }
     line('الإحالات والكوبونات','h2');line('سجّل الكود مع المبلغ بعد الخصم في دفتر الحركات. يُطبّق الخصم يدويًا عند مراجعة الطلب.');
     const form=document.createElement('form');form.className='grid2';
@@ -393,11 +432,11 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       heading.innerHTML='<div><small>نظرة عامة</small><h2>أولويات اليوم</h2></div><span></span>';heading.lastChild.textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});hero.before(heading);
       function metric(title,num,fn){const b=document.createElement('button');b.innerHTML='<span></span><strong></strong>';b.firstChild.textContent=title;b.lastChild.textContent=num;b.onclick=fn;hero.append(b);return b.lastChild}
       function showClients(key){jump('clients');let f=$('#view select');if(f){f.value=key;f.dispatchEvent(new Event('change'))}}
-      metric('عملاء نشطون في القائمة',new Set(S.lic.filter(l=>licState(l)==='active').map(l=>String(l.customer_phone||'').replace(/\D/g,'')||l.id)).size,()=>showClients('active'));
-      metric('تجديد خلال ٣ أيام',S.lic.filter(soon).length,()=>showClients('soon'));
+      metric('عملاء نشطون في القائمة',new Set(S.lic.filter(l=>!l.test_archive_61&&licState(l)==='active').map(l=>String(l.customer_phone||'').replace(/\D/g,'')||l.id)).size,()=>showClients('active'));
+      metric('تجديد خلال ٣ أيام',S.lic.filter(l=>!l.test_archive_61&&soon(l)).length,()=>showClients('soon'));
       const focus=document.createElement('section');focus.className='focusBoard';
       const newRows=S.fb.filter(f=>!f.handled),old=newRows.filter(f=>Date.now()-Date.parse(f.created_at)>86400000).length;
-      const near=S.lic.filter(soon).sort((a,b)=>daysLeft(a)-daysLeft(b));
+      const near=S.lic.filter(l=>!l.test_archive_61&&soon(l)).sort((a,b)=>daysLeft(a)-daysLeft(b));
       focus.innerHTML='<div class="card"><div class="top"><h3>وارد الدعم · '+unreadCount()+'</h3><button class="btn sm" id="allOpen">فتح الوارد</button></div><p class="mut">مرّ عليها أكثر من يوم في القائمة · '+old+'</p><div id="newRows"></div></div><div class="card"><h3>أقرب التجديدات</h3><p class="mut">تراخيص نشطة تنتهي خلال ٣ أيام</p><div id="nearRows"></div></div>';
       quick.after(focus);$('#allOpen',focus).onclick=()=>goInbox();
       const recent=$('#newRows',focus);recent.innerHTML=newRows.length?'':'لا يوجد وارد ينتظر المراجعة';
@@ -469,7 +508,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     var cards=[
       ['online',S.dev.filter(online).length,'أونلاين دلوقتي'],
       ['devices',S.dev.length,'الأجهزة المسجلة'],
-      ['paid',S.lic.filter(function(l){return licState(l)==='active';}).length,'اشتراكات مدفوعة شغالة'],
+      ['paid',S.lic.filter(function(l){return !l.test_archive_61&&licState(l)==='active';}).length,'اشتراكات مدفوعة شغالة'],
       ['trials',S.dev.filter(function(d){return trialState(d)==='active';}).length,'تجارب مجانية شغالة'],
       ['trialEnded',S.dev.filter(function(d){return trialState(d)==='expired';}).length,'تجارب مجانية انتهت'],
       ['today',S.dev.filter(function(d){return d.last_seen && Date.now()-new Date(d.last_seen).getTime()<86400000;}).length,'اشتغلوا آخر 24 ساعة'],
@@ -740,7 +779,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $$('[data-stat]',v).forEach(function(b){b.onclick=function(){
       var k=b.dataset.stat, title=$('.k',b).textContent, rows=[], note='';
       if(k==='usage'){deviceList('مدة المشاهدة لكل جهاز'+(S.dev.length>=2000?' · أحدث 2000 جهاز محمّل':'') ,S.dev);return;}
-      if(k==='paid') rows=S.lic.filter(function(l){return licState(l)==='active';}).map(function(l){
+      if(k==='paid') rows=S.lic.filter(function(l){return !l.test_archive_61&&licState(l)==='active';}).map(function(l){
         return {name:l.customer_name||'عميل',sub:l.expires_at?'ينتهي '+fmtDate(l.expires_at):'مدى الحياة',lic:l};});
       if(k==='trials'||k==='trialEnded') rows=S.dev.filter(function(d){return trialState(d)===(k==='trials'?'active':'expired');}).map(function(d){return {name:devName(d),sub:deviceStatus(d)+' · '+platformName(d.platform),dev:d};});
       if(k==='online'||k==='devices'||k==='today') rows=S.dev.filter(function(d){
@@ -774,7 +813,9 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
   // ------------------------------------------------------------ codes
   var draft = { plan: 'month', days: 30, feats: {} };
   function vCodes(v) {
+    const archived=S.lic.filter(l=>l.test_archive_61).length;
     var list = S.lic.filter(function (l) {
+      if(!!l.test_archive_61!==!!S.showTestArchive)return false;
       if(S.licenseFilter&&licState(l)!==S.licenseFilter)return false;
       if (!S.q) return true;
       var t = (l.customer_name || '') + ' ' + (l.customer_phone || '') + ' ' + l.code + ' ' + (l.note || '');
@@ -794,6 +835,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       '<div class="row"><button class="btn sm" data-days="1">يوم واحد</button><button class="btn sm" data-days="7">أسبوع</button></div>' +
       '<button class="btn pri" id="c-go" style="width:100%;margin-top:14px">طلّع الكود</button>' +
       '<div id="c-out"></div></div>' +
+      (archived?'<button type="button" class="btn" id="archive-switch" aria-pressed="'+!!S.showTestArchive+'">'+(S.showTestArchive?'الرجوع للأكواد الجديدة':'أرشيف التجربة ('+archived+')')+'</button>':'')+
+      (S.showTestArchive?'<p class="mut">أكواد تجربة محفوظة. الأرشفة لا توقف الأجهزة المرتبطة.</p>':'')+
       '<h2>الأكواد المعروضة (' + list.length + ')</h2><select id="license-filter"><option value="">كل الحالات</option><option value="active">نشط</option><option value="expired">منتهي</option><option value="new">جديد</option><option value="revoked">موقوف</option></select>' +
       '<input class="search" id="c-q" placeholder="دوّر باسم العميل أو الموبايل أو الكود" value="' + esc(S.q) + '">' +
       (list.length ? '<div class="list">' + list.map(licItem).join('') + '</div>' : '<div class="card empty">لسه مفيش أكواد</div>');
@@ -801,6 +844,8 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       b.onclick = function () { draft.plan = b.dataset.p; $$('#c-plan button', v).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#c-days-wrap').classList.toggle('hidden', draft.plan !== 'custom'); updateCodePlanPrice(); };
     });
     updateCodePlanPrice();
+    const toggle=$('#archive-switch',v);
+    if(toggle)toggle.onclick=()=>{S.showTestArchive=!S.showTestArchive;S.q='';S.licenseFilter='';vCodes(v)};
     $('#license-filter').value=S.licenseFilter||'';$('#license-filter').onchange=function(){S.licenseFilter=this.value;vCodes(v)};
     $('#c-q').oninput = function () { S.q = this.value; var p = this.selectionStart; vCodes(v); var i = $('#c-q'); i.focus(); i.setSelectionRange(p, p); };
     $$('[data-days]',v).forEach(function(b){b.onclick=function(){
@@ -884,6 +929,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       });
     }
     function finish(message) {
+      if(completed){S.showTestArchive=false;S.q='';S.licenseFilter=''}
       issuing = false;
       b.disabled = false;
       b.textContent = 'طلّع الكود';
@@ -1827,7 +1873,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     $('#lg-pass').value='';
     $('#login').classList.add('hidden');$('#app').classList.add('hidden');
     let root=document.getElementById('authGuard');if(!root){root=document.createElement('div');root.id='authGuard';document.body.append(root)}
-    root.replaceChildren();grVerify(sb,root,false,loadAdmin)
+    root.replaceChildren();grVerify(sb,root,true,loadAdmin)
   }
   function loadAdmin() {
     return q(sb.rpc('claim_admin')).then(function (ok) {
@@ -1992,7 +2038,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
     function notifications(){
       const result=[];const add=(id,title,tab,fn)=>result.push({id,title,tab,fn:fn||(()=>jump(tab))});
       S.fb.filter(f=>!f.handled).forEach(f=>add('f'+f.id,'رسالة · '+sender(f),'support',()=>detailFeedback(f)));
-      S.lic.filter(soon).forEach(l=>add('l'+l.id+l.expires_at,'تجديد · '+(l.customer_name||shortId(l.id))+' · '+fmtDate(l.expires_at),'codes',()=>detailLicense(l)));
+      S.lic.filter(l=>!l.test_archive_61&&soon(l)).forEach(l=>add('l'+l.id+l.expires_at,'تجديد · '+(l.customer_name||shortId(l.id))+' · '+fmtDate(l.expires_at),'codes',()=>detailLicense(l)));
       S.lic.filter(l=>Date.parse(l.activated_at)>Date.now()-day).forEach(l=>add('a'+l.id,'تفعيل جديد · '+(l.customer_name||shortId(l.id)),'clients',()=>detailLicense(l)));
       (data.campaigns||[]).forEach(c=>{if(!c.cancelled&&Date.parse(c.ends_at)<Date.now()&&Date.parse(c.ends_at)>Date.now()-7*day)add('c'+c.campaign,'انتهت حملة · '+(c.caption||shortId(c.campaign)),'adsLab');if(c.impressions>=100&&c.clicks/c.impressions<.01)add('weak'+c.campaign,'تفاعل أقل من ١٪ · '+(c.caption||shortId(c.campaign)),'adsLab')});
       (data.paid||[]).filter(r=>r[4]==='pending').forEach(r=>add('p'+r.slice(0,4).join('/'),'تحصيل معلق · '+r[1],'revenue'));
@@ -2417,7 +2463,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
           else if(/حول|تحويل|برو|فري/.test(qn)){const a=report?.current;line(out,a?.trials?a.converted+' من '+a.trials+' جهازًا من دفعة التجارب المؤهلة':'لم تتوفر دفعة مكتملة بعد');show('منهجية القياس','insights')}
           else if(/اعلان|حمل/.test(qn)){const m=new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,7);const best=data.campaigns?.filter(c=>c.starts_at.slice(0,7)===m&&c.impressions).sort((a,b)=>b.clicks/b.impressions-a.clicks/a.impressions)[0];line(out,best?'أعلى تفاعل بين الحملات التي بدأت هذا الشهر · '+best.caption+' · '+best.clicks+' / '+best.impressions:'لا توجد حملة مؤهلة هذا الشهر');show('مقارنة الحملات','adsLab')}
           else if(/ربح|ارباح|دخل/.test(qn)){line(out,'الفروق حسب المصدر بين الشهر حتى الآن والشهر السابق كاملًا، ولا تثبت سببًا بمفردها.');const m=el(out,'div',null,'ccMoney');table(m,['المصدر','العملة','الآن','السابق'],(data.money||[]).filter(x=>x.state==='paid').map(x=>[x.source,x.currency,x.month,x.prior]));show('المالية','moneyDesk')}
-          else{line(out,(qn?'لم أجد استعلامًا مطابقًا. ':'')+'متصل الآن '+S.dev.filter(online).length+' · تجديد قريب '+S.lic.filter(soon).length+' · وارد '+unreadCount());notifications().slice(0,4).forEach(r=>action(out,r.title,()=>{close();r.fn()}))}
+          else{line(out,(qn?'لم أجد استعلامًا مطابقًا. ':'')+'متصل الآن '+S.dev.filter(online).length+' · تجديد قريب '+S.lic.filter(l=>!l.test_archive_61&&soon(l)).length+' · وارد '+unreadCount());notifications().slice(0,4).forEach(r=>action(out,r.title,()=>{close();r.fn()}))}
         }
         for(const title of ['مين هينتهي؟','أكثر منصة','مين بطل يفتح؟','أفضل إعلان','تحويل البرو','الأرباح'])action(g,title,()=>{ask.value=title;answer()});
         ask.oninput=answer;answer();ask.focus()

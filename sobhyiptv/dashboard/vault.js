@@ -123,7 +123,7 @@ window.grVerify=async function(db,host,enroll,done){
    }
    if(factor)prompt();
    else if(enroll){
-    info.textContent='لحماية بيانات التحويل، اربط حسابك بتطبيق مصادقة. هتحتاجه عند الدخول بعد كده. احتفظ بنسخة استرداد آمنة داخل تطبيق المصادقة.';
+    info.textContent='لحماية حساب الإدارة، اربط حسابك بتطبيق مصادقة. هتحتاجه عند الدخول بعد كده. احتفظ بنسخة استرداد آمنة داخل تطبيق المصادقة.';
     card.append(action,status);
     action.onclick=async()=>{
      action.disabled=true;
@@ -141,7 +141,7 @@ window.grVerify=async function(db,host,enroll,done){
      }catch{status.textContent='تعذّر بدء الربط. حاول مرة أخرى.';action.disabled=false}
     };
    }else throw Error();
-   if(!enroll)card.append(exit);
+   card.append(exit);
    verify.onclick=async()=>{
     if(busy||!factor)return;
     const value=code.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
