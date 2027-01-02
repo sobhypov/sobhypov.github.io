@@ -9,7 +9,7 @@
   var FEATURES = [
     ['live', 'القنوات اللايف'], ['vod', 'الأفلام'], ['series', 'المسلسلات'], ['library', 'المكتبات والترشيحات'],
     ['matches', 'الماتشات'], ['tables', 'الجداول والهدافين'], ['radio','الراديو'],['quran','القرآن الكريم'],['stories','قصص الأنبياء'], ['young','قصص الأنبياء للأطفال'], ['news', 'الأخبار'], ['free', 'القنوات المجانية'], ['market','سوق جرينتا'],
-    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي'],['guide','مساعد جرينتا'],['aiFilms','المساعد · الأفلام'],['aiSeries','المساعد · المسلسلات'],['aiSport','المساعد · المباريات'],['aiBubble','المساعد · الفقاعة'],['aiQuality','المساعد · الجودة'],['aiResume','المساعد · الاستكمال'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام'],['filmCast','الممثلون والمخرجون'],['filmTrailer','الإعلانات التشويقية الرسمية'],['filmMatch','نسبة توافق الذوق'],['filmVotes','عدد المصوتين على البطاقة'],['filmSimilar','الأعمال المشابهة']
+    ['finder','اختار فيلم'],['adaptive','الجودة التكيفية عند التقطيع'],['form','حصيلة الفريق والمواجهات'],['voice','البحث الصوتي'],['guide','مساعد جرينتا'],['inbox','إشعارات الدعم على الأفاتار'],['aiFilms','المساعد · الأفلام'],['aiSeries','المساعد · المسلسلات'],['aiSport','المساعد · المباريات'],['aiBubble','المساعد · الفقاعة'],['aiQuality','المساعد · الجودة'],['aiResume','المساعد · الاستكمال'],['rewards','نجوم قصص الأطفال'],['pairqr','رمز ربط التلفزيون QR'],['resume','مشاركة التقدم للحسابات المؤهلة'],['handoff','كمّل من جهاز تاني'],['taste','ترشيحاتي وتفضيلات الأفلام'],['filmCast','الممثلون والمخرجون'],['filmTrailer','الإعلانات التشويقية الرسمية'],['filmMatch','نسبة توافق الذوق'],['filmVotes','عدد المصوتين على البطاقة'],['filmSimilar','الأعمال المشابهة']
   ];
   for(const key of window.GRINTA_FEATURE_KEYS||[])if(/^[a-zA-Z][a-zA-Z0-9]{0,48}$/.test(key)&&!FEATURES.some(x=>x[0]===key))FEATURES.push([key,key]);
   var PLANS = { week: 'أسبوع (7 أيام)', month: 'شهر', year: 'سنة', custom: 'مدة خاصة', lifetime: 'مدى الحياة' };
@@ -2101,11 +2101,81 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       }
       a.onchange=b.onchange=draw;draw()
     }
+    function avatarComposer(v,base,draft){
+      const box=card(v,'إرسال إشعار على أفاتار جرينتا');
+      box.id='avatar-composer';
+      line(box,'للمشاهدين على إصدار 6.0.13 فأحدث عند المزامنة. ده إعلان عام للنسخة المختارة، ما تكتبش بيانات شخصية أو أكواد اشتراك.');
+      const tiers={pro:'Pro فقط',free:'Free فقط',both:'Pro وFree معًا'};
+      const destinations={message:'عرض رسالة',movie:'فيلم بالاسم',show:'مسلسل بالاسم',channel:'قناة بالاسم',account:'إضافة اشتراك',inbox:'محادثة الدعم الفني',home:'الرئيسية',live:'البث المباشر',vod:'الأفلام',series:'المسلسلات',library:'المكتبة',matches:'المباريات',radio:'الراديو',search:'البحث'};
+      const fields=el(box,'div');fields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px';
+      function field(label){
+       const l=el(fields,'label',label);l.style.cssText='display:grid;gap:6px;min-width:0;align-content:start';return l
+      }
+      const title=input(field('عنوان الإشعار'),'مثلاً · حلقة جديدة نزلت');title.maxLength=80;title.id='avatar-title';
+      const tier=select(field('مين يستلم الإشعار؟'),[['','اختار النسخة'],...Object.entries(tiers)],'','نسخة المشاهد');tier.id='avatar-tier';
+      const dest=select(field('عند الضغط يفتح'),Object.entries(destinations),'message','وجهة الإشعار');dest.id='avatar-dest';
+      const duration=select(field('مدة الإتاحة'),[['1','ساعة'],['6','٦ ساعات'],['24','يوم'],['72','٣ أيام'],['168','أسبوع']],'24','مدة الإتاحة');
+      const details=el(box,'label','نص الرسالة');details.style.cssText='display:grid;gap:6px;margin-top:12px';
+      const body=el(details,'textarea');body.maxLength=600;body.rows=3;body.id='avatar-body';body.placeholder='اكتب الرسالة اللي هتظهر بعد الضغط';
+      const nameBox=el(box,'label','الاسم زي ما هو في مكتبة المشاهد');nameBox.style.marginTop='12px';
+      const name=input(nameBox,'اسم الفيلم أو المسلسل أو القناة');name.maxLength=150;name.id='avatar-name';
+      const preview=el(box,'div');preview.style.cssText='padding:15px;margin:14px 0;border-radius:16px;background:#68889718;border-inline-start:4px solid #35bbab;overflow-wrap:anywhere';
+      const small=el(preview,'small'),headline=el(preview,'strong'),description=el(preview,'div');
+      headline.style.cssText='display:block;font-size:1.12em;margin:5px 0';description.style.whiteSpace='pre-wrap';
+      const hint=line(box,'');hint.setAttribute('role','status');
+      const named=()=>['movie','show','channel'].includes(dest.value);
+      function update(){
+       details.style.display=dest.value==='message'?'grid':'none';nameBox.style.display=named()?'block':'none';
+       small.textContent='معاينة · '+(tiers[tier.value]||'اختار النسخة')+' · '+destinations[dest.value];
+       headline.textContent=title.value.trim()||'عنوان الإشعار';
+       description.textContent=named()?name.value.trim():dest.value==='message'?body.value.trim():'';
+       const c=base.controls||{},off=['Pro','Free'].filter(t=>(tier.value==='both'||tier.value===t.toLowerCase())&&[c.guide,c.aiBubble,c['ai'+t],c['avatar'+t]].includes(false));
+       hint.textContent=off.length?'الأفاتار مقفول في '+off.join(' و')+' حسب الإعدادات المحفوظة. فعّله واحفظ الإعدادات الأول.':named()?'هنبحث بالاسم في اشتراك المشاهد. لو فيه أكتر من نتيجة هيختار منها.':'الإشعار مستقل عن حفظ إعدادات الرئيسية.';
+       return off.length===0
+      }
+      for(const f of [title,tier,dest,body,name])f.addEventListener('input',update);
+      update();
+      let busy=false;
+      const list=()=>Array.isArray(base.avatarNotices)?base.avatarNotices.filter(a=>a&&a.until>Date.now()):[];
+      async function persist(rows){
+       if(busy)return;
+       busy=true;
+       try{
+        const next={...base,avatarNotices:rows};
+        if(demo)S.set.support={...S.set.support,studio4:next};
+        else await saveSupportPatch({studio4:next},{studio4:JSON.stringify(base)});
+        base.avatarNotices=rows;draft.avatarNotices=rows;draw();
+       }finally{busy=false}
+      }
+      action(box,demo?'تجربة إرسال الإشعار':'إرسال الإشعار',async()=>{
+       if(busy||!update())return;
+       if(!tier.value||!title.value.trim()||(named()&&!name.value.trim())||(dest.value==='message'&&!body.value.trim()))return toast('اكتب العنوان وحدّد النسخة وكمّل بيانات الوجهة');
+       if(list().length>=12)return toast('اسحب إشعار قديم قبل إضافة إشعار جديد');
+       const now=Date.now(),a={id:crypto.randomUUID(),title:title.value.trim(),tier:tier.value,dest:dest.value,value:named()?name.value.trim():dest.value==='message'?body.value.trim():'',until:now+Number(duration.value)*3600000};
+       if(!confirm((demo?'تجربة فقط · ':'إرسال إلى ')+tiers[a.tier]+'؟\n'+a.title+'\n'+destinations[a.dest]+(a.value?' · '+a.value:'')+'\nلمدة '+duration.value+' ساعة'))return;
+       await persist([a,...list()]);title.value=body.value=name.value=tier.value='';update();
+       toast(demo?'اتحفظ في المعاينة فقط':'تم نشر الإشعار للمزامنة');
+      },'btn pri');
+      const current=el(box,'div');current.id='avatar-active';
+      function draw(){
+       current.replaceChildren();el(current,'h4','الإشعارات المتاحة حاليًا');
+       if(!list().length)line(current,'مفيش إشعارات يدوية نشطة.');
+       for(const a of list()){
+        const item=el(current,'div');item.style.cssText='padding:12px 0;border-top:1px solid #8997b744;overflow-wrap:anywhere';
+        el(item,'strong',a.title);line(item,tiers[a.tier]+' · '+destinations[a.dest]+' · ينتهي '+new Date(a.until).toLocaleString('ar-EG'));
+        if(a.value)el(item,'p',a.value);
+        action(item,'سحب الإشعار',async()=>{if(!busy&&confirm('سحب «'+a.title+'» عند المزامنة القادمة؟')){await persist(list().filter(x=>x.id!==a.id));toast('تم سحب الإشعار')}});
+       }
+      }
+      draw();
+    }
+
     function studio4(v){
       const box=card(v,'GRINTA Studio · الوصول السريع');
       el(box,'p','اختر حتى ٦ اختصارات بالترتيب المطلوب. تظهر الخدمات المتاحة فقط عند مزامنة الجهاز.');
       const base=S.set.support?.studio4||{}, draft=JSON.parse(JSON.stringify(base));
       const labels={search:'بحث',live:'مباشر',library:'المكتبة',radio:'الراديو',devotional:'إسلاميات',favorites:'المفضلة',market:'سوق جرينتا',vod:'أفلام',series:'مسلسلات',matches:'الرياضة'};
+      avatarComposer(v,base,draft);box.before(v.querySelector("#avatar-composer"));
       const ctrl=draft.controls||={};
       const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
       for(const [key,label] of Object.entries({filmCast:'طاقم العمل وصور الممثلين',filmTrailer:'زر الإعلان الرسمي',filmMatch:'تقدير توافق الذوق لكل ملف',filmVotes:'عدد أصوات TMDB على البوستر',filmSimilar:'الأعمال المشابهة المتاحة',taste:'ترشيحات شخصية حسب ذوق الملف',handoff:'قائمة الأفلام المشتركة عبر الأجهزة',adaptive:'خفض الجودة عند تكرار التقطيع في HLS التلقائي',voice:'البحث الصوتي بموافقة المشاهد على الأجهزة الداعمة',pairqr:'عرض رمز الربط على التلفزيون كرمز QR',finder:'اختار فيلم · فلاتر اللغة والمدة والنوع والتقييم',resume:'مشاركة موضع التشغيل بين الأجهزة المرتبطة بموافقة المشاهد',form:'حصيلة الفريق والمواجهات السابقة',rewards:'نجوم إكمال قصص الأطفال على الجهاز',visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد جرينتا · التشغيل الرئيسي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
