@@ -2110,15 +2110,29 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
       const options=el(box,'details');el(options,'summary','المزايا والخصوصية · كل الأجهزة');
       for(const [key,label] of Object.entries({filmCast:'طاقم العمل وصور الممثلين',filmTrailer:'زر الإعلان الرسمي',filmMatch:'تقدير توافق الذوق لكل ملف',filmVotes:'عدد أصوات TMDB على البوستر',filmSimilar:'الأعمال المشابهة المتاحة',taste:'ترشيحات شخصية حسب ذوق الملف',handoff:'قائمة الأفلام المشتركة عبر الأجهزة',adaptive:'خفض الجودة عند تكرار التقطيع في HLS التلقائي',voice:'البحث الصوتي بموافقة المشاهد على الأجهزة الداعمة',pairqr:'عرض رمز الربط على التلفزيون كرمز QR',finder:'اختار فيلم · فلاتر اللغة والمدة والنوع والتقييم',resume:'مشاركة موضع التشغيل بين الأجهزة المرتبطة بموافقة المشاهد',form:'حصيلة الفريق والمواجهات السابقة',rewards:'نجوم إكمال قصص الأطفال على الجهاز',visual:'التصميم المحسّن للشاشات',picks:'الترشيحات حسب القائمة وتقدّم المشاهدة',smart:'التخصيص المحلي للرئيسية',young:'فيديوهات قصص الأنبياء للأطفال · وضع الأطفال وقسم القرآن وشرائح التعريف',sports:'إظهار المركز الرياضي ومركز الفريق على أجهزة المشاهدين',player:'سرعة الفيديو ومؤقت النوم',guide:'مساعد جرينتا · التشغيل الرئيسي',sync:'ربط التفضيلات ومزامنة القنوات',counts:'السماح بإحصاءات اختيارية'})){
         const l=el(options,'label',label);const cb=el(l,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
-        cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
+        cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true;avatarState()};
       }
       el(options,'p','التفعيل يتيح الميزة دون تغيير اشتراك العميل أو موافقته. فصل الحساب يظل متاحًا.');
       const ai=el(box,'fieldset');el(ai,'legend','GRINTA AI · صلاحيات المساعد');
-      el(ai,'p','مجاني على أندرويد والويب والتلفزيون في 6.0.0. لا يتطلب مفتاح ذكاء اصطناعي. تسري صلاحيات المحتوى والملف وموافقات المشاهد.');
-      for(const [key,label] of Object.entries({aiFree:'إتاحة المساعد في Free',aiPro:'إتاحة المساعد في Pro',aiBubble:'الفقاعة العائمة داخل التطبيق',aiFilms:'اقتراح أفلام من المكتبة',aiSeries:'اقتراح مسلسلات قصيرة',aiSport:'مواعيد المباريات والقنوات الناقلة',aiQuality:'اقتراح تغيير الجودة بعد تأكيد المشاهد',aiResume:'الاستكمال من السجل والمزامنة المصرح بها'})){
+      el(ai,'p','حدّد النسخ اللي يظهر فيها أفاتار جرينتا وتنبيهاته. إخفاء الأفاتار لا يمنع فتح المساعد من الرئيسية.');
+      const avatar=el(ai,'fieldset');el(avatar,'legend','ظهور أفاتار جرينتا · 6.0.12 فأحدث');
+      const status=el(avatar,'p');status.setAttribute('role','status');
+      function avatarState(){
+       const editions=['Pro','Free'].filter(t=>ctrl['avatar'+t]!==false&&ctrl['ai'+t]!==false&&ctrl.guide!==false&&ctrl.aiBubble!==false);
+       status.textContent=editions.length===2?'يظهر في النسختين':editions.length?'يظهر في '+editions[0]+' فقط':'الأفاتار مخفي في النسختين';
+      }
+      for(const tier of ['Pro','Free']){
+       const row=el(avatar,'label',tier==='Pro'?'النسخة المدفوعة · Pro':'النسخة العادية · Free');
+       row.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #8997b755;border-radius:12px;margin:7px 0';
+       const key='avatar'+tier,cb=el(row,'input');cb.type='checkbox';cb.dataset.avatar=tier;cb.checked=ctrl[key]!==false;
+       cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true;avatarState()};
+      }
+      avatarState();
+      el(avatar,'small','لازم المساعد والظهور العام يكونوا مفعّلين. الاختيارات تتطبّق عند المزامنة بعد حفظ إعدادات الرئيسية والمزايا.');
+      for(const [key,label] of Object.entries({aiFree:'إتاحة المساعد في Free',aiPro:'إتاحة المساعد في Pro',aiBubble:'ظهور الأفاتار العام · كل النسخ',aiFilms:'اقتراح أفلام من المكتبة',aiSeries:'اقتراح مسلسلات قصيرة',aiSport:'مواعيد المباريات والقنوات الناقلة',aiQuality:'اقتراح تغيير الجودة بعد تأكيد المشاهد',aiResume:'الاستكمال من السجل والمزامنة المصرح بها'})){
        const row=el(ai,'label',label);row.style.display='block';
        const cb=el(row,'input');cb.type='checkbox';cb.checked=ctrl[key]!==false;
-       cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true};
+       cb.onchange=()=>{ctrl[key]=cb.checked;settingsDirty=true;avatarState()};
       }
       el(ai,'small','إيقاف مساعد جرينتا الرئيسي يوقف كل الصلاحيات. المساعد كتابي. إدارة النسخة والعميل من خدمات Free وPro على الأجهزة المدعومة. احفظ إعدادات الرئيسية والمزايا للمزامنة.');
       const scoped=el(options,'fieldset');el(scoped,'legend','اختبار فيديوهات الأطفال لإصدار محدد · ١٥ دقيقة');
@@ -2220,7 +2234,7 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         }else delete draft.storyRelease;
         if(!demo)await saveSupportPatch({studio4:draft},{studio4:JSON.stringify(base)});
         else S.set.support={...S.set.support,studio4:draft};
-        settingsDirty=false;toast('تم حفظ اختصارات الرئيسية');render()
+        settingsDirty=false;toast('تم حفظ إعدادات الرئيسية والمزايا');render()
       },'btn pri');
     }
 
