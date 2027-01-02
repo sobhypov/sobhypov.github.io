@@ -1960,19 +1960,6 @@ function jump(key){$('#tabs [data-t="'+key+'"]').click()}
         enter();
       });
     };
-    // First time: the owner makes his account here; the first account to sign in becomes the owner.
-    $('#lg-new').onclick = function () {
-      var b = this, email = $('#lg-email').value.trim(), pass = $('#lg-pass').value;
-      if (!email || pass.length < 8) { $('#lg-err').textContent = 'اكتب إيميلك وباسورد 8 حروف أو أكتر، وبعدين اضغط الزرار ده.'; return; }
-      b.disabled = true; $('#lg-err').textContent = '';
-      sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.href.split('#')[0] } }).then(function (r) {
-        b.disabled = false;
-        if (r.error) { $('#lg-err').textContent = /registered|exists/i.test(r.error.message) ? 'الإيميل ده عليه حساب خلاص، اضغط دخول.' : 'مقدرتش أعمل الحساب: ' + r.error.message; return; }
-        if (r.data && r.data.session) { enter(); return; }
-        $('#lg-err').style.color = '#86efac';
-        $('#lg-err').textContent = 'اتعمل الحساب. افتح إيميلك واضغط لينك التأكيد اللي وصلك من Supabase، وبعدين ارجع هنا واضغط دخول.';
-      });
-    };
     $('#lg-pass').onkeydown = function (e) { if (e.key === 'Enter') $('#lg-go').click(); };
     $('#refresh').onclick = function () { if((settingsDirty||offerDraft)&&!confirm('تحديث وتجاهل التعديلات غير المحفوظة؟'))return;load().then(function () { toast('اتحدّثت'); }); };
     sb.auth.onAuthStateChange(event=>{
